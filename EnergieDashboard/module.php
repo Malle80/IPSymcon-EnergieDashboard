@@ -141,31 +141,63 @@ class EnergieDashboard extends IPSModule
     private function UpdateHTMLVariable(): void
     {
         $data = $this->GetDashboardData();
+        $sources = $data['sources'];
+        $maxToday = max(0.001, ...array_column($sources, 'today'));
+        $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
+        $maxYear = max(0.001, ...array_column($sources, 'year'));
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
-        *{box-sizing:border-box}.ed{font-family:Arial,sans-serif;color:#243447;width:100%;padding:10px;overflow:hidden}
-        .ed h2{font-size:clamp(20px,5vw,27px);margin:4px 0 14px}.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-        .kpi{background:#edf3f8;border-radius:10px;padding:12px;min-width:0}.label{font-size:12px;color:#526579;margin-bottom:5px}
-        .value{font-size:clamp(18px,5vw,25px);font-weight:bold;overflow-wrap:anywhere}
-        .ed h3{font-size:17px;margin:18px 0 9px}.source{border:1px solid #dce3ea;border-radius:10px;margin:8px 0;padding:10px}
-        .name{font-size:16px;font-weight:bold;margin-bottom:9px;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-        .metric{background:#f4f7fa;border-radius:7px;padding:8px;min-width:0}.metric span{display:block;color:#64748b;font-size:11px;margin-bottom:3px}
-        .metric strong{font-size:15px;overflow-wrap:anywhere}.updated{font-size:11px;color:#718096;margin-top:14px}
-        @media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.ed{padding:16px}}
-        </style><div class="ed"><h2>Stromverbrauch</h2><div class="kpis">';
-        foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Dieser Monat','year'=>'Dieses Jahr'] as $key=>$label) {
-            $html .= '<div class="kpi"><div class="label">' . $label . '</div><div class="value">' . $fmt($data['totals'][$key]) . '</div></div>';
-        }
-        $html .= '</div><h3>Verlauf – letzte 30 Tage</h3>' . $this->RenderSvgChart($data['daily'], 'date', 'Tagesverbrauch') . '<h3>Verlauf – letzte 12 Monate</h3>' . $this->RenderSvgChart($data['monthly'], 'month', 'Monatsverbrauch') . '<h3>Verbrauch je Quelle</h3>';
-        foreach ($data['sources'] as $source) {
-            $html .= '<div class="source"><div class="name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="metrics">';
-            foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Monat','year'=>'Jahr'] as $key=>$label) {
-                $html .= '<div class="metric"><span>' . $label . '</span><strong>' . $fmt($source[$key]) . '</strong></div>';
+        *{box-sizing:border-box}
+        html,body{margin:0;padding:0;background:#050505;color:#f5f5f5}
+        .ed{font-family:Arial,Helvetica,sans-serif;background:#050505;color:#f5f5f5;width:100%;padding:12px 10px;overflow:hidden}
+        .source{display:grid;grid-template-columns:minmax(105px,1.05fr) minmax(0,2fr);gap:12px;padding:13px 2px 15px;border-bottom:1px solid #252525;align-items:center}
+        .device{min-width:0}.name{font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;margin-bottom:17px}
+        .power{font-size:17px;font-weight:600;text-align:center;white-space:nowrap;color:#f2f2f2}
+        .rows{display:flex;flex-direction:column;gap:10px;min-width:0}
+        .meter-row{display:grid;grid-template-columns:52px minmax(45px,1fr) 76px;gap:8px;align-items:center;min-width:0}
+        .period{font-size:12px;color:#f0f0f0;white-space:nowrap}
+        .amount{font-size:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .track{height:14px;border-radius:10px;background:#777;overflow:hidden;position:relative}
+        .track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(16.666% - 1px),rgba(255,255,255,.75) calc(16.666% - 1px),rgba(255,255,255,.75) 16.666%);pointer-events:none}
+        .fill{height:100%;border-radius:10px 0 0 10px;min-width:3px}
+        .today{background:#168ee8}.yesterday{background:#34a853}.year{background:#42a65a}
+        .updated{font-size:10px;color:#777;text-align:right;padding:12px 2px 2px}
+        @media(max-width:390px){.ed{padding:9px 7px}.source{grid-template-columns:minmax(88px,.9fr) minmax(0,2fr);gap:8px}.meter-row{grid-template-columns:46px minmax(35px,1fr) 69px;gap:6px}.name{font-size:13px}.period,.amount{font-size:11px}.power{font-size:15px}}
+        </style><div class="ed">';
+        foreach ($sources as $source) {
+            $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
+            $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
+            $yearWidth = min(100, ((float)$source['year'] / $maxYear) * 100);
+            $power = $this->GetCurrentPowerW((int)$source['variableID']);
+            $html .= '<section class="source"><div class="device"><div class="name">'
+                . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8')
+                . '</div><div class="power">' . number_format($power, 1, ',', '.') . ' W</div></div><div class="rows">';
+            foreach ([
+                ['label'=>'heute','value'=>$source['today'],'width'=>$todayWidth,'class'=>'today'],
+                ['label'=>'gestern','value'=>$source['yesterday'],'width'=>$yesterdayWidth,'class'=>'yesterday'],
+                ['label'=>'Jahr','value'=>$source['year'],'width'=>$yearWidth,'class'=>'year']
+            ] as $row) {
+                $html .= '<div class="meter-row"><span class="period">' . $row['label'] . '</span><div class="track"><div class="fill ' . $row['class'] . '" style="width:' . number_format($row['width'], 2, '.', '') . '%"></div></div><span class="amount">' . $fmt($row['value']) . '</span></div>';
             }
-            $html .= '</div></div>';
+            $html .= '</div></section>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
+    }
+
+    private function GetCurrentPowerW(int $variableID): float
+    {
+        $archiveID = $this->ReadPropertyInteger('ArchiveID');
+        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID)) return 0.0;
+        $values = AC_GetLoggedValues($archiveID, $variableID, 0, time(), 2);
+        if (!is_array($values) || count($values) < 2) return 0.0;
+        // AC_GetLoggedValues liefert die neuesten Werte zuerst.
+        $newer = $values[0];
+        $older = $values[1];
+        $seconds = (int)$newer['TimeStamp'] - (int)$older['TimeStamp'];
+        $delta = (float)$newer['Value'] - (float)$older['Value'];
+        if ($seconds <= 0 || $delta < 0) return 0.0;
+        return round(($delta * 3600000) / $seconds, 1);
     }
 
     private function GetArchiveConsumption(int $variableID, int $start, int $end, array $fallback): float
