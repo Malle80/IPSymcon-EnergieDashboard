@@ -291,7 +291,7 @@ class EnergieDashboard extends IPSModule
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
         .updated{font-size:9px;color:#71869a;text-align:right;padding:5px 2px 1px}
         @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.power-value{font-size:10px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
-        </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="overview-title">Gesamtverbrauch</div><div class="overview-grid">';
+        </style><div class="ed"><div class="overview-title">Gesamtverbrauch</div><div class="overview-grid">';
         $gaugeItems = [
             ['today','Heute',$data['totals']['today'],$data['solar']['today']],
             ['yesterday','Gestern',$data['totals']['yesterday'],$data['solar']['yesterday']],
