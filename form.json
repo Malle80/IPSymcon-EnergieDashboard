@@ -1,0 +1,36 @@
+{
+  "elements": [
+    {
+      "type": "NumberSpinner",
+      "name": "RetentionDays",
+      "caption": "Aufbewahrungsdauer (Tage)",
+      "minimum": 90,
+      "maximum": 5000
+    }
+  ],
+  "actions": [
+    {
+      "type": "List",
+      "name": "Sources",
+      "caption": "Verbrauchsquellen",
+      "rowCount": 10,
+      "add": true,
+      "delete": true,
+      "columns": [
+        {
+          "name": "Name",
+          "caption": "Bezeichnung",
+          "width": "200px"
+        },
+        {
+          "name": "VariableID",
+          "caption": "Zählerstandsvariable (kWh)",
+          "width": "250px",
+          "edit": {
+            "type": "SelectVariable"
+          }
+        }
+      ]
+    }
+  ]
+}
