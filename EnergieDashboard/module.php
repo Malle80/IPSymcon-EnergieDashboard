@@ -161,6 +161,7 @@ class EnergieDashboard extends IPSModule
         $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
         $maxYear = max(0.001, ...array_column($sources, 'year'));
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
+        $fmtYear = static fn($v): string => number_format((float)$v, 0, ',', '.') . ' kWh';
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;background:#0b1118;color:#f4f7fb}
@@ -192,7 +193,7 @@ class EnergieDashboard extends IPSModule
         @media(max-width:390px){.ed{padding:8px 7px}.summary{gap:5px}.summary-card{padding:8px 5px}.summary-label{font-size:9px}.summary-value{font-size:clamp(11px,3vw,15px)}.device-card{padding:9px}.today-value{font-size:15px}.stat{padding:7px}.stat-value{font-size:11px}}
         </style><div class="ed"><div class="head"><div><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div></div><div class="summary">';
         foreach (['today'=>'Heute gesamt','yesterday'=>'Gestern gesamt','year'=>'Jahr gesamt'] as $key=>$label) {
-            $html .= '<div class="summary-card"><div class="summary-label">' . $label . '</div><div class="summary-value">' . $fmt($data['totals'][$key]) . '</div></div>';
+            $html .= '<div class="summary-card"><div class="summary-label">' . $label . '</div><div class="summary-value">' . ($key === 'year' ? $fmtYear($data['totals'][$key]) : $fmt($data['totals'][$key])) . '</div></div>';
         }
         $html .= '</div><div class="section-title">Geräte-Ranking <span class="section-sub">nach Tagesverbrauch</span></div>';
         foreach ($sources as $index=>$source) {
@@ -200,7 +201,7 @@ class EnergieDashboard extends IPSModule
             $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div></div>';
             $html .= '<div class="today-block"><span class="today-label">Heute</span><span class="today-value">' . $fmt($source['today']) . '</span></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%"></div></div>';
-            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-label">GESTERN</div><div class="stat-value">' . $fmt($source['yesterday']) . '</div></div><div class="stat year"><div class="stat-label">DIESES JAHR</div><div class="stat-value">' . $fmt($source['year']) . '</div></div></div></section>';
+            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-label">GESTERN</div><div class="stat-value">' . $fmt($source['yesterday']) . '</div></div><div class="stat year"><div class="stat-label">DIESES JAHR</div><div class="stat-value">' . $fmtYear($source['year']) . '</div></div></div></section>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
