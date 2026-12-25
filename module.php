@@ -10,6 +10,7 @@ class EnergieDashboard extends IPSModule
     {
         parent::Create();
 
+        // Die List-Konfiguration wird von IP-Symcon als JSON-String gespeichert.
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyInteger('RetentionDays', 800);
 
@@ -24,7 +25,6 @@ class EnergieDashboard extends IPSModule
         parent::ApplyChanges();
 
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
-        $this->RegisterMessage(0, IPS_KERNELMESSAGE);
 
         foreach ($this->GetConfiguredSources() as $source) {
             $id = $source['VariableID'];
@@ -35,6 +35,12 @@ class EnergieDashboard extends IPSModule
         }
 
         $this->Collect();
+    }
+
+    public function GetConfigurationForm()
+    {
+        $form = file_get_contents(__DIR__ . '/form.json');
+        return $form === false ? '{"elements":[],"actions":[]}' : $form;
     }
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
@@ -87,6 +93,7 @@ class EnergieDashboard extends IPSModule
             $previousMonth = $this->GetConsumption($history, $previousMonthStart, $monthStart);
             $year = $this->GetConsumption($history, $yearStart, $now);
             $previousYear = $this->GetConsumption($history, $previousYearStart, $yearStart);
+
             $rows[] = [
                 'name' => $source['Name'],
                 'variableID' => $source['VariableID'],
@@ -139,6 +146,7 @@ class EnergieDashboard extends IPSModule
         if (!IPS_VariableExists($variableID)) {
             return;
         }
+
         $value = GetValue($variableID);
         if (!is_numeric($value)) {
             return;
@@ -183,6 +191,7 @@ class EnergieDashboard extends IPSModule
         if ($before === null || $after === null) {
             return 0.0;
         }
+
         $delta = (float)$after['v'] - (float)$before['v'];
         return $delta >= 0 ? round($delta, 3) : 0.0;
     }
@@ -192,6 +201,7 @@ class EnergieDashboard extends IPSModule
         if (count($history) < 2) {
             return 0.0;
         }
+
         $total = 0.0;
         for ($i = 1; $i < count($history); $i++) {
             $delta = (float)$history[$i]['v'] - (float)$history[$i - 1]['v'];
@@ -206,10 +216,12 @@ class EnergieDashboard extends IPSModule
     {
         $cutoff = $now - max(90, $this->ReadPropertyInteger('RetentionDays')) * 86400;
         $samples = json_decode($this->ReadAttributeString('Samples'), true) ?: [];
+
         foreach ($samples as &$history) {
             if (count($history) < 2) {
                 continue;
             }
+
             $anchor = null;
             foreach ($history as $index => $sample) {
                 if ((int)$sample['t'] <= $cutoff) {
@@ -218,11 +230,13 @@ class EnergieDashboard extends IPSModule
                     break;
                 }
             }
+
             if ($anchor !== null && $anchor > 0) {
                 $history = array_slice($history, $anchor);
             }
         }
         unset($history);
+
         $this->WriteAttributeString('Samples', json_encode($samples, JSON_PRESERVE_ZERO_FRACTION));
     }
 
@@ -230,52 +244,31 @@ class EnergieDashboard extends IPSModule
     {
         $configured = json_decode($this->ReadPropertyString('Sources'), true) ?: [];
         $result = [];
+
         foreach ($configured as $source) {
             $name = trim((string)($source['Name'] ?? ''));
             $id = (int)($source['VariableID'] ?? 0);
+
             if ($name !== '' && $id > 0) {
                 $result[] = ['Name' => $name, 'VariableID' => $id];
             }
         }
+
         return $result;
-    }
-
-    public function GetConfigurationForm()
-    {
-        return json_encode([
-            'elements' => [
-                ['type' => 'NumberSpinner', 'name' => 'RetentionDays', 'caption' => 'Aufbewahrungsdauer (Tage)', 'minimum' => 90, 'maximum' => 5000]
-            ],
-            'actions' => [
-                [
-                    'type' => 'List',
-                    'name' => 'Sources',
-                    'caption' => 'Verbrauchsquellen',
-                    'rowCount' => 10,
-                    'add' => true,
-                    'delete' => true,
-                    'columns' => [
-                        ['name' => 'Name', 'caption' => 'Bezeichnung', 'width' => '200px'],
-                        ['name' => 'VariableID', 'caption' => 'Zählerstandsvariable (kWh)', 'width' => '250px', 'edit' => ['type' => 'SelectVariable']]
-                    ]
-                ]
-            ]
-        ]);
-    }
-
-    public function RequestAction($Ident)
-    {
-        if ($Ident === 'Refresh') {
-            $this->Collect();
-        }
     }
 }
 
 function EDASH_Collect($InstanceID)
 {
-    $instance = IPS_GetInstance($InstanceID);
+    if (!IPS_InstanceExists((int)$InstanceID)) {
+        return;
+    }
+
+    $instance = IPS_GetInstance((int)$InstanceID);
     if ($instance['ModuleInfo']['ModuleID'] !== 'Malle.EnergieDashboard') {
         return;
     }
-    (new EnergieDashboard())->Collect();
+
+    // Die Timerfunktion wird über die Instanz-ID an die öffentliche Methode delegiert.
+    IPS_RequestAction((int)$InstanceID, 'Refresh', true);
 }
