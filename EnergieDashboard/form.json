@@ -14,6 +14,16 @@
       "caption": "Gesamtverbrauch – Zählerstandsvariable (kWh)"
     },
     {
+      "type": "SelectVariable",
+      "name": "SolarEnergyVariableID",
+      "caption": "Solarertrag – Zählerstandsvariable (kWh)"
+    },
+    {
+      "type": "SelectVariable",
+      "name": "SolarPowerVariableID",
+      "caption": "Solarleistung aktuell (W)"
+    },
+    {
       "type": "List",
       "name": "Sources",
       "caption": "Verbrauchsquellen",
