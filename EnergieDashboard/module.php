@@ -131,10 +131,16 @@ class EnergieDashboard extends IPSModule
             unset($value);
         }
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        $solarEnergyID = $this->ReadPropertyInteger('SolarEnergyVariableID');
         $dailyTotal = [];
         for ($i = 6; $i >= 0; $i--) {
             $dayStart = strtotime('-' . $i . ' days', $today);
-            $dailyTotal[] = ['date'=>date('D', $dayStart), 'value'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $dayStart, min($dayStart + 86399, $now)) : 0.0];
+            $dayEnd = min($dayStart + 86399, $now);
+            $dailyTotal[] = [
+                'date'=>date('D', $dayStart),
+                'value'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $dayStart, $dayEnd) : 0.0,
+                'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
+            ];
         }
         $totals = [
             'today'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $today, $now) : 0.0,
@@ -244,16 +250,23 @@ class EnergieDashboard extends IPSModule
         }
         $html .= '</div>';
         $chartItems = $data['dailyTotal'];
-        $maxChart = max(1.0, ...array_column($chartItems, 'value'));
-        $chart = '<svg class="chart" viewBox="0 0 560 205" role="img" aria-label="Gesamtverbrauch der letzten sieben Tage">';
+        $maxChart = 1.0;
+        foreach ($chartItems as $point) $maxChart = max($maxChart, (float)$point['value'] + (float)$point['solar']);
+        $chart = '<svg class="chart" viewBox="0 0 560 205" role="img" aria-label="Gesamtverbrauch und Solarertrag der letzten sieben Tage">';
         $chart .= '<line x1="38" y1="165" x2="548" y2="165" stroke="#9aa8b6" stroke-width="1"/><line x1="38" y1="95" x2="548" y2="95" stroke="#596879" stroke-dasharray="5 6"/><line x1="38" y1="25" x2="548" y2="25" stroke="#596879" stroke-dasharray="5 6"/>';
         foreach ($chartItems as $i=>$point) {
-            $x = 48 + $i * 72; $barH = 125 * ((float)$point['value'] / $maxChart); $y = 165 - $barH;
-            $chart .= '<rect x="'.$x.'" y="'.round($y,1).'" width="43" height="'.round($barH,1).'" rx="3" fill="#1764b2" stroke="#39a9ff" stroke-width="1.5"/><rect x="'.$x.'" y="'.round($y,1).'" width="43" height="4" fill="#e6d72c"/>';
-            $chart .= '<text class="chart-value" x="'.($x+21).'" y="'.max(15,round($y-5,1)).'" text-anchor="middle">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
+            $x = 48 + $i * 72;
+            $consumptionH = 125 * ((float)$point['value'] / $maxChart);
+            $solarH = 125 * ((float)$point['solar'] / $maxChart);
+            $consumptionY = 165 - $consumptionH;
+            $solarY = $consumptionY - $solarH;
+            $chart .= '<rect x="'.$x.'" y="'.round($consumptionY,1).'" width="43" height="'.max(0.5,round($consumptionH,1)).'" rx="2" fill="#1764b2" stroke="#39a9ff" stroke-width="1.5"/>';
+            if ($solarH > 0) $chart .= '<rect x="'.$x.'" y="'.round($solarY,1).'" width="43" height="'.max(1,round($solarH,1)).'" rx="2" fill="#d9ca22" stroke="#fff06a" stroke-width="1"/>';
+            $labelY = $consumptionH > 22 ? $consumptionY + min($consumptionH - 3, 17) : max(15, $solarY - 5);
+            $chart .= '<text class="chart-value" x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
         }
-        $chart .= '</svg><div class="chart-label">Verbrauch in kWh · letzte 7 Tage</div>';
-        $html .= '<div class="chart-card"><div class="chart-title">Täglicher Gesamtverbrauch</div>'.$chart.'</div>';
+        $chart .= '</svg><div class="chart-label"><span style="color:#39a9ff">■</span> Verbrauch &nbsp; <span style="color:#e6d72c">■</span> Solarertrag · letzte 7 Tage</div>';
+        $html .= '<div class="chart-card"><div class="chart-title">Gesamtverbrauch + Solarertrag</div>'.$chart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
