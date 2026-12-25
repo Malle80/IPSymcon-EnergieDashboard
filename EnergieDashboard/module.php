@@ -91,25 +91,25 @@ class EnergieDashboard extends IPSModule
             $row = [
                 'name' => $source['Name'],
                 'variableID' => $source['VariableID'],
-                'today' => $this->GetConsumption($history, $todayStart, $now),
-                'yesterday' => $this->GetConsumption($history, $yesterdayStart, $todayStart),
-                'month' => $this->GetConsumption($history, $monthStart, $now),
-                'previousMonth' => $this->GetConsumption($history, $previousMonthStart, $monthStart),
-                'year' => $this->GetConsumption($history, $yearStart, $now),
-                'previousYear' => $this->GetConsumption($history, $previousYearStart, $yearStart),
+                'today' => $this->GetArchiveConsumption($source['VariableID'], $todayStart, $now, $history),
+                'yesterday' => $this->GetArchiveConsumption($source['VariableID'], $yesterdayStart, $todayStart, $history),
+                'month' => $this->GetArchiveConsumption($source['VariableID'], $monthStart, $now, $history),
+                'previousMonth' => $this->GetArchiveConsumption($source['VariableID'], $previousMonthStart, $monthStart, $history),
+                'year' => $this->GetArchiveConsumption($source['VariableID'], $yearStart, $now, $history),
+                'previousYear' => $this->GetArchiveConsumption($source['VariableID'], $previousYearStart, $yearStart, $history),
                 'total' => $this->GetLifetimeConsumption($history)
             ];
             $rows[] = $row;
 
             foreach ($daily as $date => &$value) {
                 $start = strtotime($date . ' 00:00:00');
-                $value += $this->GetConsumption($history, $start, min($start + 86400, $now));
+                $value += $this->GetArchiveConsumption($source['VariableID'], $start, min($start + 86400, $now), $history);
             }
             unset($value);
 
             foreach ($monthly as $date => &$value) {
                 $start = strtotime($date . '-01 00:00:00');
-                $value += $this->GetConsumption($history, $start, min(strtotime('+1 month', $start), $now));
+                $value += $this->GetArchiveConsumption($source['VariableID'], $start, min(strtotime('+1 month', $start), $now), $history);
             }
             unset($value);
         }
@@ -158,6 +158,22 @@ class EnergieDashboard extends IPSModule
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
+    }
+
+    private function GetArchiveConsumption(int $variableID, int $start, int $end, array $fallback): float
+    {
+        if ($end <= $start) return 0.0;
+        $archiveID = $this->ReadPropertyInteger('ArchiveID');
+        if ($archiveID > 0 && IPS_InstanceExists($archiveID)) {
+            // Letzten Zählerstand zu beiden Zeitpunkten direkt aus dem Archiv holen.
+            $from = AC_GetLoggedValues($archiveID, $variableID, 0, $start, 1);
+            $to = AC_GetLoggedValues($archiveID, $variableID, 0, $end, 1);
+            if (isset($from[0]['Value'], $to[0]['Value'])) {
+                $delta = (float)$to[0]['Value'] - (float)$from[0]['Value'];
+                return $delta >= 0 ? round($delta, 3) : 0.0;
+            }
+        }
+        return $this->GetConsumption($fallback, $start, $end);
     }
 
     private function GetArchiveHistory(int $variableID): array
