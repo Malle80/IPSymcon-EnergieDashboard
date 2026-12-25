@@ -164,39 +164,39 @@ class EnergieDashboard extends IPSModule
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;background:#07111d;color:#f4f7fb}
-        .ed{font-family:Arial,Helvetica,sans-serif;background:#07111d;color:#f4f7fb;width:100%;padding:12px;overflow:hidden}
-        .head{margin:0 2px 18px}.heading{font-size:21px;font-weight:750;letter-spacing:-.4px}.sub{font-size:12px;color:#a0afbf;margin-top:4px}
-        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
-        .summary-card{border-radius:16px;padding:13px 11px;min-width:0;border:1px solid}
+        .ed{font-family:Arial,Helvetica,sans-serif;background:#07111d;color:#f4f7fb;width:100%;padding:7px;overflow:hidden}
+        .head{margin:0 2px 9px}.heading{font-size:21px;font-weight:750;letter-spacing:-.4px}.sub{font-size:12px;color:#a0afbf;margin-top:4px}
+        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+        .summary-card{border-radius:11px;padding:8px 7px;min-width:0;border:1px solid}
         .summary-card.today{background:linear-gradient(145deg,#102f4c,#10243a);border-color:#1769a8}
         .summary-card.yesterday{background:linear-gradient(145deg,#123b30,#102a25);border-color:#26734f}
         .summary-card.year{background:linear-gradient(145deg,#28264d,#1b1b38);border-color:#514b91}
-        .summary-top{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:12px;font-weight:700;white-space:nowrap}
-        .summary-icon{font-size:18px;line-height:1}
+        .summary-top{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:10px;font-weight:700;white-space:nowrap}
+        .summary-icon{font-size:14px;line-height:1}
         .today .summary-top{color:#8ed2ff}.yesterday .summary-top{color:#8be8a5}.year .summary-top{color:#c0b9ff}
-        .summary-value{font-size:clamp(14px,3.8vw,22px);font-weight:800;color:#fff;white-space:nowrap;letter-spacing:-.4px}
+        .summary-value{font-size:clamp(12px,3.2vw,17px);font-weight:800;color:#fff;white-space:nowrap;letter-spacing:-.4px}
         .section-title{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800;color:#f2f6fa;margin:0 2px 13px}
         .section-icon{font-size:20px;color:#219cf0}.section-sub{font-size:12px;font-weight:400;color:#aab8c7;margin-left:auto;white-space:nowrap}
-        .device-card{background:linear-gradient(145deg,#101f2d,#0e1a27);border:1px solid #354555;border-radius:17px;padding:13px;margin-bottom:12px;min-width:0}
+        .device-card{background:linear-gradient(145deg,#101f2d,#0e1a27);border:1px solid #354555;border-radius:11px;padding:7px 9px;margin-bottom:5px;min-width:0}
         .device-card.top{border:2px solid #168fe0;background:linear-gradient(145deg,#10283c,#101e2b 75%)}
-        .device-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-width:0}
-        .rank{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:#344657;color:#dce7f0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+        .device-head{display:flex;align-items:center;gap:7px;margin-bottom:5px;min-width:0}
+        .rank{width:24px;height:24px;flex:0 0 24px;border-radius:7px;background:#344657;color:#dce7f0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
         .top .rank{background:#128fe3;color:#fff}
-        .device-icon{font-size:25px;line-height:1;width:30px;text-align:center;flex:0 0 30px}
-        .device-name{font-size:15px;font-weight:800;overflow-wrap:anywhere;flex:1}
-        .today-value{font-size:13px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
-        .bar{height:11px;background:#405165;border-radius:12px;overflow:hidden;margin-bottom:12px}
+        .device-icon{font-size:19px;line-height:1;width:23px;text-align:center;flex:0 0 23px}
+        .device-name{font-size:13px;font-weight:800;overflow-wrap:anywhere;flex:1}
+        .today-value{font-size:12px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+        .bar{height:6px;background:#405165;border-radius:8px;overflow:hidden;margin-bottom:5px}
         .bar-fill{height:100%;border-radius:12px;background:linear-gradient(90deg,#0795f3,#39b6ff)}
-        .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-        .stat{background:#1b2b3a;border-radius:12px;padding:10px 11px;min-width:0}
-        .stat-head{display:flex;align-items:center;justify-content:space-between;gap:5px}
-        .stat-label{font-size:12px;color:#c0ccd8}
-        .stat-value{font-size:clamp(13px,3.4vw,17px);font-weight:800;color:#f4f7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .stats{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+        .stat{background:#1b2b3a;border-radius:8px;padding:5px 7px;min-width:0}
+        .stat-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+        .stat-label{font-size:10px;color:#c0ccd8}
+        .stat-value{font-size:12px;font-weight:800;color:#f4f7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
         .yesterday .stat-value,.year .stat-value{color:#8be99b}
-        .stat-bar{height:8px;background:#405165;border-radius:10px;overflow:hidden;margin-top:8px}
+        .stat-bar{height:5px;background:#405165;border-radius:8px;overflow:hidden;margin-top:4px}
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
-        .updated{font-size:10px;color:#71869a;text-align:right;padding:8px 2px 2px}
-        @media(max-width:390px){.ed{padding:9px 8px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:6px;margin-bottom:17px}.summary-card{padding:10px 7px;border-radius:13px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:10px;border-radius:14px;margin-bottom:9px}.device-head{gap:7px;margin-bottom:9px}.rank{width:26px;height:26px;flex-basis:26px;font-size:12px}.device-icon{font-size:21px;width:25px;flex-basis:25px}.device-name{font-size:13px}.today-value{font-size:12px}.bar{height:9px;margin-bottom:9px}.stats{gap:7px}.stat{padding:8px;border-radius:10px}.stat-label{font-size:10px}.stat-value{font-size:clamp(11px,3vw,14px)}.stat-bar{height:7px;margin-top:7px}}
+        .updated{font-size:9px;color:#71869a;text-align:right;padding:5px 2px 1px}
+        @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
         </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="summary">';
         foreach ([
             ['key'=>'today','label'=>'Heute','icon'=>'▦','class'=>'today'],
