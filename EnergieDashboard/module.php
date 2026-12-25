@@ -318,9 +318,17 @@ class EnergieDashboard extends IPSModule
             $key = $item[0];
             $isDay = in_array($key, ['today','yesterday'], true);
             $isMonth = in_array($key, ['month','previousMonth'], true);
-            $consumptionMax = $isDay ? 15.0 : ($isMonth ? 375.0 : 4500.0);
+            $consumptionMax = $isDay ? 15.0 : ($isMonth ? 500.0 : 4500.0);
             $solarMax = $isDay ? 4.0 : ($isMonth ? 80.0 : 800.0);
-            $consumptionColor = $gaugeColor((float)$item[2], $consumptionMax, $consumptionMax);
+            if ($isMonth) {
+                // Monatsverbrauch: niedriger Verbrauch grün, ab 300 kWh zunehmend rot.
+                $level = max(0.0, min(1.0, (float)$item[2] / 500.0));
+                $r = (int)round(55 + 180 * max(0.0, min(1.0, ($level - 0.6) / 0.4)));
+                $g = (int)round(205 - 150 * max(0.0, min(1.0, ($level - 0.6) / 0.4)));
+                $consumptionColor = sprintf('#%02x%02x%02x', $r, $g, 65);
+            } else {
+                $consumptionColor = $gaugeColor((float)$item[2], $consumptionMax, $consumptionMax);
+            }
             $solarGreenAt = $isDay ? 3.0 : ($isMonth ? 80.0 : 400.0);
             $solarColor = $gaugeColor((float)$item[3], $solarMax, $solarGreenAt);
             $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="gauge-ring" cx="50" cy="50" r="45"/><path d="M 5 50 A 45 45 0 0 1 95 50" fill="none" stroke="'.$consumptionColor.'" stroke-width="4" stroke-linecap="round"/><path d="M 95 50 A 45 45 0 0 1 5 50" fill="none" stroke="'.$solarColor.'" stroke-width="4" stroke-linecap="round"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
