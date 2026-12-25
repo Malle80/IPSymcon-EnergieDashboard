@@ -15,6 +15,10 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
         $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
+        $this->RegisterPropertyInteger('AnnualVariableCurrentID', 0);
+        $this->RegisterPropertyInteger('AnnualVariablePrevious1ID', 0);
+        $this->RegisterPropertyInteger('AnnualVariablePrevious2ID', 0);
+        $this->RegisterPropertyInteger('AnnualVariablePrevious3ID', 0);
         $this->RegisterAttributeString('Samples', '{}');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
@@ -29,6 +33,12 @@ class EnergieDashboard extends IPSModule
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
             $this->RegisterMessage($totalID, VM_UPDATE);
             $this->RegisterReference($totalID);
+        }
+        foreach ([$this->ReadPropertyInteger('AnnualVariableCurrentID'), $this->ReadPropertyInteger('AnnualVariablePrevious1ID'), $this->ReadPropertyInteger('AnnualVariablePrevious2ID'), $this->ReadPropertyInteger('AnnualVariablePrevious3ID')] as $annualID) {
+            if ($annualID > 0 && IPS_VariableExists($annualID)) {
+                $this->RegisterMessage($annualID, VM_UPDATE);
+                $this->RegisterReference($annualID);
+            }
         }
         foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID')] as $solarID) {
             if ($solarID > 0 && IPS_VariableExists($solarID)) {
@@ -152,6 +162,19 @@ class EnergieDashboard extends IPSModule
             'year2'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year2Start, $prevYear - 1) : 0.0,
             'year3'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year3Start, $year2Start - 1) : 0.0
         ];
+        $annualIDs = [
+            $this->ReadPropertyInteger('AnnualVariableCurrentID'),
+            $this->ReadPropertyInteger('AnnualVariablePrevious1ID'),
+            $this->ReadPropertyInteger('AnnualVariablePrevious2ID'),
+            $this->ReadPropertyInteger('AnnualVariablePrevious3ID')
+        ];
+        foreach (['year','previousYear','year2','year3'] as $index=>$key) {
+            $annualID = (int)$annualIDs[$index];
+            if ($annualID > 0 && IPS_VariableExists($annualID)) {
+                $annualValue = GetValue($annualID);
+                if (is_numeric($annualValue)) $totals[$key] = (float)$annualValue;
+            }
+        }
         $solarEnergyID = $this->ReadPropertyInteger('SolarEnergyVariableID');
         $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $solar = [
