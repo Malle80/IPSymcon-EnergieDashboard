@@ -164,32 +164,32 @@ class EnergieDashboard extends IPSModule
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;background:#0b1118;color:#f4f7fb}
-        .ed{font-family:Arial,Helvetica,sans-serif;background:#0b1118;color:#f4f7fb;width:100%;padding:14px;overflow:hidden}
+        .ed{font-family:Arial,Helvetica,sans-serif;background:#0b1118;color:#f4f7fb;width:100%;padding:10px;overflow:hidden}
         .head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 14px;gap:8px}
-        .heading{font-size:21px;font-weight:750;letter-spacing:-.4px}.sub{font-size:11px;color:#8e9baa;margin-top:4px}
-        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:20px}
-        .summary-card{background:linear-gradient(145deg,#1b2937,#14202b);border:1px solid #293a49;border-radius:13px;padding:12px 10px;min-width:0}
-        .summary-label{font-size:11px;color:#a8b7c5;margin-bottom:7px}
-        .summary-value{font-size:clamp(15px,3.8vw,22px);font-weight:750;color:#fff;white-space:nowrap;letter-spacing:-.3px}
-        .section-title{font-size:14px;font-weight:700;color:#e8eef4;margin:0 2px 10px}
-        .section-sub{font-size:11px;font-weight:400;color:#8796a5;margin-left:5px}
-        .device-card{background:#151f29;border:1px solid #263441;border-radius:14px;padding:13px;margin-bottom:10px;min-width:0}
+        .heading{font-size:18px;font-weight:750;letter-spacing:-.3px}.sub{font-size:10px;color:#8e9baa;margin-top:3px}
+        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:14px}
+        .summary-card{background:linear-gradient(145deg,#1b2937,#14202b);border:1px solid #293a49;border-radius:11px;padding:9px 7px;min-width:0}
+        .summary-label{font-size:10px;color:#a8b7c5;margin-bottom:5px}
+        .summary-value{font-size:clamp(12px,3.2vw,17px);font-weight:750;color:#fff;white-space:nowrap;letter-spacing:-.4px}
+        .section-title{font-size:12px;font-weight:700;color:#e8eef4;margin:0 2px 8px}
+        .section-sub{font-size:10px;font-weight:400;color:#8796a5;margin-left:4px}
+        .device-card{background:#151f29;border:1px solid #263441;border-radius:12px;padding:10px;margin-bottom:8px;min-width:0}
         .device-card.top{border-color:#277fc0;background:linear-gradient(135deg,#192b3b,#151f29 70%)}
-        .device-head{display:flex;align-items:center;gap:9px;margin-bottom:12px;min-width:0}
-        .rank{width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#293846;color:#b9c7d4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+        .device-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;min-width:0}
+        .rank{width:22px;height:22px;flex:0 0 22px;border-radius:7px;background:#293846;color:#b9c7d4;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
         .top .rank{background:#167ac0;color:#fff}
-        .device-name{font-size:14px;font-weight:700;overflow-wrap:anywhere;flex:1}
-        .today-block{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-        .today-label{font-size:12px;color:#9eafbd}.today-value{font-size:20px;font-weight:750;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
-        .bar{height:9px;background:#344351;border-radius:10px;overflow:hidden;margin-bottom:12px}
+        .device-name{font-size:12px;font-weight:700;overflow-wrap:anywhere;flex:1}
+        .today-block{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+        .today-label{font-size:11px;color:#9eafbd}.today-value{font-size:16px;font-weight:750;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .bar{height:7px;background:#344351;border-radius:10px;overflow:hidden;margin-bottom:9px}
         .bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#168ee8,#43b5ff)}
-        .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-        .stat{background:#202d39;border-radius:9px;padding:9px 10px;min-width:0}
-        .stat-label{font-size:10px;color:#a5b3c0;margin-bottom:5px}
-        .stat-value{font-size:14px;font-weight:700;color:#f4f7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+        .stat{background:#202d39;border-radius:8px;padding:7px 8px;min-width:0}
+        .stat-label{font-size:9px;color:#a5b3c0;margin-bottom:4px}
+        .stat-value{font-size:12px;font-weight:700;color:#f4f7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
         .yesterday .stat-value{color:#65c987}.year .stat-value{color:#72c99a}
         .updated{font-size:10px;color:#71808e;text-align:right;padding:8px 2px 2px}
-        @media(max-width:390px){.ed{padding:10px 8px}.summary{gap:6px}.summary-card{padding:10px 7px}.summary-label{font-size:10px}.device-card{padding:11px}.today-value{font-size:18px}.stat{padding:8px}.stat-value{font-size:13px}}
+        @media(max-width:390px){.ed{padding:8px 7px}.summary{gap:5px}.summary-card{padding:8px 5px}.summary-label{font-size:9px}.summary-value{font-size:clamp(11px,3vw,15px)}.device-card{padding:9px}.today-value{font-size:15px}.stat{padding:7px}.stat-value{font-size:11px}}
         </style><div class="ed"><div class="head"><div><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div></div><div class="summary">';
         foreach (['today'=>'Heute gesamt','yesterday'=>'Gestern gesamt','year'=>'Jahr gesamt'] as $key=>$label) {
             $html .= '<div class="summary-card"><div class="summary-label">' . $label . '</div><div class="summary-value">' . $fmt($data['totals'][$key]) . '</div></div>';
