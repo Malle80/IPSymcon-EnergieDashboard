@@ -1,0 +1,35 @@
+{
+  "elements": [
+    {
+      "type": "List",
+      "name": "Sources",
+      "caption": "Verbrauchsquellen",
+      "rowCount": 8,
+      "add": true,
+      "delete": true,
+      "columns": [
+        {
+          "name": "Name",
+          "caption": "Bezeichnung",
+          "width": "220px"
+        },
+        {
+          "name": "VariableID",
+          "caption": "Zählerstandsvariable (kWh)",
+          "width": "300px",
+          "edit": {
+            "type": "SelectVariable"
+          }
+        }
+      ]
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "RetentionDays",
+      "caption": "Aufbewahrungsdauer der Messwerte (Tage)",
+      "minimum": 90,
+      "maximum": 5000
+    }
+  ],
+  "actions": []
+}
