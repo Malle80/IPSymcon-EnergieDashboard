@@ -132,28 +132,29 @@ class EnergieDashboard extends IPSModule
     {
         $data = $this->GetDashboardData();
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
-        $html = '<div style="font-family:Arial,sans-serif;color:#243447;padding:12px">'
-            . '<h2>Stromverbrauch</h2><div style="display:flex;flex-wrap:wrap;gap:12px">';
+        $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+        *{box-sizing:border-box}.ed{font-family:Arial,sans-serif;color:#243447;width:100%;padding:10px;overflow:hidden}
+        .ed h2{font-size:clamp(20px,5vw,27px);margin:4px 0 14px}.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .kpi{background:#edf3f8;border-radius:10px;padding:12px;min-width:0}.label{font-size:12px;color:#526579;margin-bottom:5px}
+        .value{font-size:clamp(18px,5vw,25px);font-weight:bold;overflow-wrap:anywhere}
+        .ed h3{font-size:17px;margin:18px 0 9px}.source{border:1px solid #dce3ea;border-radius:10px;margin:8px 0;padding:10px}
+        .name{font-size:16px;font-weight:bold;margin-bottom:9px;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .metric{background:#f4f7fa;border-radius:7px;padding:8px;min-width:0}.metric span{display:block;color:#64748b;font-size:11px;margin-bottom:3px}
+        .metric strong{font-size:15px;overflow-wrap:anywhere}.updated{font-size:11px;color:#718096;margin-top:14px}
+        @media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.ed{padding:16px}}
+        </style><div class="ed"><h2>Stromverbrauch</h2><div class="kpis">';
         foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Dieser Monat','year'=>'Dieses Jahr'] as $key=>$label) {
-            $html .= '<div style="background:#edf3f8;border-radius:10px;padding:14px;min-width:130px;flex:1">'
-                . '<div style="font-size:13px;color:#526579">' . $label . '</div><strong style="font-size:24px">'
-                . $fmt($data['totals'][$key]) . '</strong></div>';
+            $html .= '<div class="kpi"><div class="label">' . $label . '</div><div class="value">' . $fmt($data['totals'][$key]) . '</div></div>';
         }
-        $html .= '</div><h3>Verbrauch je Quelle</h3><table style="width:100%;border-collapse:collapse">'
-            . '<tr><th style="text-align:left;padding:8px;border-bottom:1px solid #ccd5df">Verbraucher</th>'
-            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Heute</th>'
-            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Gestern</th>'
-            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Monat</th>'
-            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Jahr</th></tr>';
+        $html .= '</div><h3>Verbrauch je Quelle</h3>';
         foreach ($data['sources'] as $source) {
-            $html .= '<tr><td style="padding:8px;border-bottom:1px solid #e1e6eb">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</td>';
-            foreach (['today','yesterday','month','year'] as $key) {
-                $html .= '<td style="text-align:right;padding:8px;border-bottom:1px solid #e1e6eb">' . $fmt($source[$key]) . '</td>';
+            $html .= '<div class="source"><div class="name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="metrics">';
+            foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Monat','year'=>'Jahr'] as $key=>$label) {
+                $html .= '<div class="metric"><span>' . $label . '</span><strong>' . $fmt($source[$key]) . '</strong></div>';
             }
-            $html .= '</tr>';
+            $html .= '</div></div>';
         }
-        $html .= '</table><div style="font-size:11px;color:#718096;margin-top:10px">Aktualisiert: '
-            . date('d.m.Y H:i:s') . '</div></div>';
+        $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
     }
 
