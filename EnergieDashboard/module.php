@@ -12,6 +12,7 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
+        $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterAttributeString('Samples', '{}');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
@@ -22,6 +23,11 @@ class EnergieDashboard extends IPSModule
         parent::ApplyChanges();
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
 
+        $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        if ($totalID > 0 && IPS_VariableExists($totalID)) {
+            $this->RegisterMessage($totalID, VM_UPDATE);
+            $this->RegisterReference($totalID);
+        }
         foreach ($this->GetConfiguredSources() as $source) {
             $id = $source['VariableID'];
             if (IPS_VariableExists($id)) {
@@ -108,13 +114,21 @@ class EnergieDashboard extends IPSModule
             }
             unset($value);
         }
-        $sum = static fn(string $field): float => array_sum(array_column($rows, $field));
+        $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        $totals = [
+            'today'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $today, $now) : 0.0,
+            'yesterday'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $yesterday, $today - 1) : 0.0,
+            'month'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $month, $now) : 0.0,
+            'previousMonth'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $prevMonth, $month - 1) : 0.0,
+            'year'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year, $now) : 0.0,
+            'previousYear'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $prevYear, $year - 1) : 0.0
+        ];
         return [
             'generatedAt'=>date(DATE_ATOM, $now), 'unit'=>'kWh',
             'totals'=>[
-                'today'=>$sum('today'), 'yesterday'=>$sum('yesterday'),
-                'month'=>$sum('month'), 'previousMonth'=>$sum('previousMonth'),
-                'year'=>$sum('year'), 'previousYear'=>$sum('previousYear')
+                'today'=>$totals['today'], 'yesterday'=>$totals['yesterday'],
+                'month'=>$totals['month'], 'previousMonth'=>$totals['previousMonth'],
+                'year'=>$totals['year'], 'previousYear'=>$totals['previousYear']
             ],
             'sources'=>$rows,
             'daily'=>array_map(static fn($k,$v)=>['date'=>$k,'value'=>round($v,3)],array_keys($daily),array_values($daily)),
@@ -142,6 +156,7 @@ class EnergieDashboard extends IPSModule
     {
         $data = $this->GetDashboardData();
         $sources = $data['sources'];
+        usort($sources, static fn($a, $b) => $b['today'] <=> $a['today']);
         $maxToday = max(0.001, ...array_column($sources, 'today'));
         $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
         $maxYear = max(0.001, ...array_column($sources, 'year'));
@@ -163,7 +178,16 @@ class EnergieDashboard extends IPSModule
         .today{background:#168ee8}.yesterday{background:#34a853}.year{background:#42a65a}
         .updated{font-size:10px;color:#777;text-align:right;padding:12px 2px 2px}
         @media(max-width:390px){.ed{padding:9px 7px}.source{grid-template-columns:minmax(88px,.9fr) minmax(0,2fr);gap:8px}.meter-row{grid-template-columns:46px minmax(35px,1fr) 69px;gap:6px}.name{font-size:13px}.period,.amount{font-size:11px}.power{font-size:15px}}
-        </style><div class="ed">';
+        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 16px}
+        .summary-card{background:#18232d;border:1px solid #293744;border-radius:11px;padding:11px 9px;min-width:0}
+        .summary-label{font-size:11px;color:#aab8c5;margin-bottom:6px}
+        .summary-value{font-size:clamp(16px,4vw,22px);font-weight:700;color:#fff;white-space:nowrap}
+        .section-title{font-size:14px;font-weight:700;color:#e8eef4;margin:8px 2px 5px}
+        </style><div class="ed"><div class="summary">'; 
+        foreach (['today'=>'Heute gesamt','yesterday'=>'Gestern gesamt','year'=>'Jahr gesamt'] as $key=>$label) {
+            $html .= '<div class="summary-card"><div class="summary-label">' . $label . '</div><div class="summary-value">' . $fmt($data['totals'][$key]) . '</div></div>';
+        }
+        $html .= '</div><div class="section-title">Geräte-Ranking · sortiert nach Tagesverbrauch</div>';
         foreach ($sources as $source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
