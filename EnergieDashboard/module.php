@@ -370,7 +370,7 @@ class EnergieDashboard extends IPSModule
             $chart .= '<rect x="'.$x.'" y="'.round($consumptionY,1).'" width="43" height="'.max(0.5,round($consumptionH,1)).'" rx="2" fill="#1764b2" stroke="#39a9ff" stroke-width="1.5"/>';
             if ($solarH > 0) $chart .= '<rect x="'.$x.'" y="'.round($solarY,1).'" width="43" height="'.max(1,round($solarH,1)).'" rx="2" fill="#d9ca22" stroke="#fff06a" stroke-width="1"/>';
             $labelY = max(20, $solarY - 8);
-            $chart .= '<text x="'.($x+21).' y="'.round($labelY,1).' text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="900" fill="#ffffff" stroke="#17212d" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'.number_format((float)$point['value'],1,',','.').</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
+            $chart .= '<text x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="900" fill="#ffffff" stroke="#17212d" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
         }
         $chart .= '</svg>';
         $html .= '<div class="chart-card">'.$chart.'</div>';
