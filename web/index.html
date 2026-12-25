@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnergieDashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192230;--muted:#9ba9ba;--text:#f2f5f9;--line:#2c3949;--accent:#65b8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1500px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+h1{font-size:clamp(22px,3vw,32px);margin:0}.muted{color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card small{display:block;color:var(--muted);font-size:13px}.value{font-size:clamp(24px,3vw,34px);font-weight:700;margin-top:8px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:14px}.panel h2{font-size:17px;margin:0 0 16px}
+.chart{height:300px;position:relative}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:12px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600;font-size:12px}
+#status{color:var(--muted);font-size:12px}.error{color:#ff8585;padding:16px}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}main{padding:14px}}
+@media(max-width:420px){.cards{gap:8px}.card{padding:13px}.value{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><h1>Stromverbrauch</h1><div class="muted">Energieübersicht aller Zähler</div></div><div id="status">Lade Daten …</div></header>
+<section class="cards">
+<div class="card"><small>Heute</small><div class="value" id="today">–</div></div>
+<div class="card"><small>Gestern</small><div class="value" id="yesterday">–</div></div>
+<div class="card"><small>Dieser Monat</small><div class="value" id="month">–</div></div>
+<div class="card"><small>Dieses Jahr</small><div class="value" id="year">–</div></div>
+</section>
+<section class="grid">
+<div class="panel"><h2>Verbrauch heute · nach Quelle</h2><div class="chart"><canvas id="sourceChart"></canvas></div></div>
+<div class="panel"><h2>Verteilung dieses Jahr</h2><div class="chart"><canvas id="shareChart"></canvas></div></div>
+<div class="panel"><h2>Letzte 30 Tage</h2><div class="chart"><canvas id="dailyChart"></canvas></div></div>
+<div class="panel"><h2>Letzte 12 Monate</h2><div class="chart"><canvas id="monthlyChart"></canvas></div></div>
+</section>
+<section class="panel" style="margin-top:14px"><h2>Verbrauch je Quelle</h2><div class="tablewrap"><table><thead><tr><th>Verbraucher</th><th>Heute</th><th>Gestern</th><th>Monat</th><th>Voriger Monat</th><th>Jahr</th><th>Vorjahr</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const params=new URLSearchParams(location.search);
+const instanceID=params.get('instanceID');
+const api=params.get('api') || ('api.php?instanceID='+encodeURIComponent(instanceID||''));
+const fmt=v=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2}).format(Number(v||0))+' kWh';
+const charts={};
+function chart(id,type,labels,datasets,options={}){if(!window.Chart)return;charts[id]?.destroy();charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#dce5ef'}}},scales:type==='doughnut'?{}:{x:{ticks:{color:'#9ba9ba'},grid:{color:'#2c3949'}},y:{beginAtZero:true,ticks:{color:'#9ba9ba'},grid:{color:'#2c3949'}}},...options}})}
+async function load(){
+ try{
+  if(!instanceID && !params.has('api')) throw new Error('Bitte instanceID in der URL angeben.');
+  const response=await fetch(api,{cache:'no-store'});
+  if(!response.ok) throw new Error('API-Fehler '+response.status);
+  const data=await response.json();if(data.error)throw new Error(data.error);
+  for(const key of ['today','yesterday','month','year'])document.getElementById(key).textContent=fmt(data.totals[key]);
+  document.getElementById('rows').innerHTML=data.sources.map(s=>'<tr><td>'+escapeHtml(s.name)+'</td><td>'+fmt(s.today)+'</td><td>'+fmt(s.yesterday)+'</td><td>'+fmt(s.month)+'</td><td>'+fmt(s.previousMonth)+'</td><td>'+fmt(s.year)+'</td><td>'+fmt(s.previousYear)+'</td></tr>').join('');
+  chart('sourceChart','bar',data.sources.map(s=>s.name),[{label:'kWh',data:data.sources.map(s=>s.today),backgroundColor:'#55a9e8',borderRadius:6}]);
+  chart('shareChart','doughnut',data.sources.map(s=>s.name),[{data:data.sources.map(s=>s.year),backgroundColor:['#55a9e8','#65c6a5','#f5bd61','#b49af5','#ed8e9a','#8ca8c7']}],{plugins:{legend:{position:'bottom',labels:{color:'#dce5ef'}}}});
+  chart('dailyChart','line',data.daily.map(x=>x.date.slice(5)),[{label:'kWh',data:data.daily.map(x=>x.value),borderColor:'#65c6a5',backgroundColor:'#65c6a522',fill:true,tension:.3}]);
+  chart('monthlyChart','bar',data.monthly.map(x=>x.month),[{label:'kWh',data:data.monthly.map(x=>x.value),backgroundColor:'#b49af5',borderRadius:5}]);
+  document.getElementById('status').textContent='Aktualisiert: '+new Date(data.generatedAt).toLocaleTimeString('de-DE');
+ }catch(e){document.getElementById('status').textContent='Keine Daten';document.querySelector('main').insertAdjacentHTML('beforeend','<div class="error">'+escapeHtml(e.message)+'</div>')}
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+load();setInterval(load,60000);
+</script>
+</body></html>
