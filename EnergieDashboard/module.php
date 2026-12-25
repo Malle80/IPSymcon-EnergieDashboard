@@ -34,6 +34,11 @@ class EnergieDashboard extends IPSModule
                 $this->RegisterMessage($id, VM_UPDATE);
                 $this->RegisterReference($id);
             }
+            $powerID = (int)($source['PowerVariableID'] ?? 0);
+            if ($powerID > 0 && IPS_VariableExists($powerID)) {
+                $this->RegisterMessage($powerID, VM_UPDATE);
+                $this->RegisterReference($powerID);
+            }
         }
         $this->Collect();
     }
@@ -99,6 +104,7 @@ class EnergieDashboard extends IPSModule
             $prevYearValue = $this->GetCounterAggregate($id, 1, $prevYear, $year - 1);
             $rows[] = [
                 'name'=>$source['Name'], 'variableID'=>$id,
+                'currentPowerW'=>$this->GetConfiguredPowerW($source),
                 'today'=>$todayValue, 'yesterday'=>$yesterdayValue,
                 'month'=>$monthValue, 'previousMonth'=>$prevMonthValue,
                 'year'=>$yearValue, 'previousYear'=>$prevYearValue, 'total'=>0.0
@@ -184,7 +190,7 @@ class EnergieDashboard extends IPSModule
         .top .rank{background:#128fe3;color:#fff}
         .device-icon{font-size:19px;line-height:1;width:23px;text-align:center;flex:0 0 23px}
         .device-name{font-size:13px;font-weight:800;overflow-wrap:anywhere;flex:1}
-        .today-value{font-size:12px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+        .device-current{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}.today-value{font-size:12px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.4px}.power-value{font-size:11px;font-weight:700;color:#7dcaff;font-variant-numeric:tabular-nums}
         .bar{height:6px;background:#405165;border-radius:8px;overflow:hidden;margin-bottom:5px}
         .bar-fill{height:100%;border-radius:12px;background:linear-gradient(90deg,#0795f3,#39b6ff)}
         .stats{display:grid;grid-template-columns:1fr 1fr;gap:5px}
@@ -196,7 +202,7 @@ class EnergieDashboard extends IPSModule
         .stat-bar{height:5px;background:#405165;border-radius:8px;overflow:hidden;margin-top:4px}
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
         .updated{font-size:9px;color:#71869a;text-align:right;padding:5px 2px 1px}
-        @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
+        @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.power-value{font-size:10px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
         </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="summary">';
         foreach ([
             ['key'=>'today','label'=>'Heute','icon'=>'▦','class'=>'today'],
@@ -218,12 +224,20 @@ class EnergieDashboard extends IPSModule
             elseif (strpos($name, 'trock') !== false) $deviceIcon = '◫';
             elseif (strpos($name, 'auto') !== false) $deviceIcon = '▰';
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
-            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><span class="today-value">' . $fmt($source['today']) . '</span></div>';
+            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%"></div></div>';
             $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div></div></div></section>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
+    }
+
+    private function GetConfiguredPowerW(array $source): float
+    {
+        $powerID = (int)($source['PowerVariableID'] ?? 0);
+        if ($powerID <= 0 || !IPS_VariableExists($powerID)) return 0.0;
+        $value = GetValue($powerID);
+        return is_numeric($value) ? (float)$value : 0.0;
     }
 
     private function GetCurrentPowerW(int $variableID): float
@@ -376,7 +390,8 @@ class EnergieDashboard extends IPSModule
         foreach ($configured as $source) {
             $name = trim((string)($source['Name'] ?? ''));
             $id = (int)($source['VariableID'] ?? 0);
-            if ($name !== '' && $id > 0) $result[] = ['Name'=>$name, 'VariableID'=>$id];
+            $powerID = (int)($source['PowerVariableID'] ?? 0);
+            if ($name !== '' && $id > 0) $result[] = ['Name'=>$name, 'VariableID'=>$id, 'PowerVariableID'=>$powerID];
         }
         return $result;
     }
