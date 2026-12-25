@@ -206,7 +206,7 @@ class EnergieDashboard extends IPSModule
             $value = $item['key'] === 'year' ? $fmtYear($data['totals']['year']) : $fmt($data['totals'][$item['key']]);
             $html .= '<div class="summary-card ' . $item['class'] . '"><div class="summary-top"><span class="summary-icon">' . $item['icon'] . '</span>' . $item['label'] . '</div><div class="summary-value">' . $value . '</div></div>';
         }
-        $html .= '</div><div class="section-title"><span class="section-icon">▥</span>Geräte-Ranking <span class="section-sub">nach Tagesverbrauch</span></div>';
+        $html .= '</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
