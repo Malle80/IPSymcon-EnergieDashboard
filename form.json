@@ -1,36 +1,39 @@
 {
   "elements": [
     {
-      "type": "NumberSpinner",
-      "name": "RetentionDays",
-      "caption": "Aufbewahrungsdauer (Tage)",
-      "minimum": 90,
-      "maximum": 5000
-    }
-  ],
-  "actions": [
-    {
       "type": "List",
       "name": "Sources",
       "caption": "Verbrauchsquellen",
-      "rowCount": 10,
+      "rowCount": 8,
       "add": true,
       "delete": true,
+      "sort": {
+        "column": "Name",
+        "direction": "ascending"
+      },
       "columns": [
         {
           "name": "Name",
           "caption": "Bezeichnung",
-          "width": "200px"
+          "width": "220px"
         },
         {
           "name": "VariableID",
           "caption": "Zählerstandsvariable (kWh)",
-          "width": "250px",
+          "width": "300px",
           "edit": {
             "type": "SelectVariable"
           }
         }
       ]
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "RetentionDays",
+      "caption": "Aufbewahrungsdauer der Messwerte (Tage)",
+      "minimum": 90,
+      "maximum": 5000
     }
-  ]
+  ],
+  "actions": []
 }
