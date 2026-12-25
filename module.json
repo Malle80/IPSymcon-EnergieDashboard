@@ -1,0 +1,15 @@
+{
+  "id": "Malle.EnergieDashboard",
+  "name": "EnergieDashboard",
+  "type": 3,
+  "vendor": "Malle",
+  "aliases": [
+    "Stromverbrauch Dashboard",
+    "Energie Dashboard"
+  ],
+  "parentRequirements": [],
+  "childRequirements": [],
+  "implemented": [],
+  "prefix": "EDASH",
+  "url": "https://github.com/Malle80/IPSymcon-EnergieDashboard"
+}
