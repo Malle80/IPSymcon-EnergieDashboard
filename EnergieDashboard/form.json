@@ -12,7 +12,10 @@
           "name": "Name",
           "caption": "Bezeichnung",
           "width": "220px",
-          "add": ""
+          "add": "",
+          "edit": {
+            "type": "ValidationTextBox"
+          }
         },
         {
           "name": "VariableID",
