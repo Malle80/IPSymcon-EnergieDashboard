@@ -13,6 +13,8 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
+        $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
+        $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
         $this->RegisterAttributeString('Samples', '{}');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
@@ -27,6 +29,12 @@ class EnergieDashboard extends IPSModule
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
             $this->RegisterMessage($totalID, VM_UPDATE);
             $this->RegisterReference($totalID);
+        }
+        foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID')] as $solarID) {
+            if ($solarID > 0 && IPS_VariableExists($solarID)) {
+                $this->RegisterMessage($solarID, VM_UPDATE);
+                $this->RegisterReference($solarID);
+            }
         }
         foreach ($this->GetConfiguredSources() as $source) {
             $id = $source['VariableID'];
@@ -82,6 +90,8 @@ class EnergieDashboard extends IPSModule
         $prevMonth = strtotime('-1 month', $month);
         $year = strtotime(date('Y-01-01 00:00:00', $now));
         $prevYear = strtotime('-1 year', $year);
+        $year2Start = strtotime('-2 years', $year);
+        $year3Start = strtotime('-3 years', $year);
         $rows = [];
         $daily = [];
         $monthly = [];
@@ -121,21 +131,37 @@ class EnergieDashboard extends IPSModule
             unset($value);
         }
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        $dailyTotal = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $dayStart = strtotime('-' . $i . ' days', $today);
+            $dailyTotal[] = ['date'=>date('D', $dayStart), 'value'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $dayStart, min($dayStart + 86399, $now)) : 0.0];
+        }
         $totals = [
             'today'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $today, $now) : 0.0,
             'yesterday'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $yesterday, $today - 1) : 0.0,
             'month'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $month, $now) : 0.0,
             'previousMonth'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $prevMonth, $month - 1) : 0.0,
             'year'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year, $now) : 0.0,
-            'previousYear'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $prevYear, $year - 1) : 0.0
+            'previousYear'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $prevYear, $year - 1) : 0.0,
+            'year2'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year2Start, $prevYear - 1) : 0.0,
+            'year3'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $year3Start, $year2Start - 1) : 0.0
+        ];
+        $solarEnergyID = $this->ReadPropertyInteger('SolarEnergyVariableID');
+        $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
+        $solar = [
+            'today'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $today, $now) : 0.0,
+            'powerW'=>$solarPowerID > 0 && IPS_VariableExists($solarPowerID) ? (float)GetValue($solarPowerID) : 0.0
         ];
         return [
             'generatedAt'=>date(DATE_ATOM, $now), 'unit'=>'kWh',
             'totals'=>[
                 'today'=>$totals['today'], 'yesterday'=>$totals['yesterday'],
                 'month'=>$totals['month'], 'previousMonth'=>$totals['previousMonth'],
-                'year'=>$totals['year'], 'previousYear'=>$totals['previousYear']
+                'year'=>$totals['year'], 'previousYear'=>$totals['previousYear'],
+                'year2'=>$totals['year2'], 'year3'=>$totals['year3']
             ],
+            'solar'=>$solar,
+            'dailyTotal'=>$dailyTotal,
             'sources'=>$rows,
             'daily'=>array_map(static fn($k,$v)=>['date'=>$k,'value'=>round($v,3)],array_keys($daily),array_values($daily)),
             'monthly'=>array_map(static fn($k,$v)=>['month'=>$k,'value'=>round($v,3)],array_keys($monthly),array_values($monthly))
@@ -167,6 +193,7 @@ class EnergieDashboard extends IPSModule
         $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
         $fmtYear = static fn($v): string => number_format((float)$v, 0, ',', '.') . ' kWh';
+        $yearNow = (int)date('Y');
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;background:#07111d;color:#f4f7fb}
@@ -181,6 +208,7 @@ class EnergieDashboard extends IPSModule
         .summary-icon{font-size:14px;line-height:1}
         .today .summary-top{color:#8ed2ff}.yesterday .summary-top{color:#8be8a5}.year .summary-top{color:#c0b9ff}
         .summary-value{font-size:clamp(12px,3.2vw,17px);font-weight:800;color:#fff;white-space:nowrap;letter-spacing:-.4px}
+        .overview-title{font-size:16px;font-weight:800;color:#dce8f3;margin:3px 2px 7px}.overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}.gauge{background:#101d29;border:1px solid #334455;border-radius:10px;padding:8px 3px;text-align:center;min-width:0}.gauge .v{font-size:clamp(12px,3.4vw,17px);font-weight:800;color:#fff;white-space:nowrap}.gauge .l{font-size:9px;color:#aab8c7;margin-top:3px;white-space:nowrap}.gauge.solar{border-color:#b18b25;background:linear-gradient(145deg,#302915,#171f25)}.gauge.solar .v{color:#ffe27a}.chart-card{background:#17212d;border:1px solid #354555;border-radius:11px;padding:9px 8px;margin:8px 0 11px}.chart-title{font-size:13px;font-weight:800;margin:0 0 6px;color:#dce8f3}.chart{width:100%;height:auto;display:block}.chart-label{font-size:10px;fill:#aebdca}.chart-value{font-size:10px;fill:#dce8f3}
         .section-title{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800;color:#f2f6fa;margin:0 2px 13px}
         .section-icon{font-size:20px;color:#219cf0}.section-sub{font-size:12px;font-weight:400;color:#aab8c7;margin-left:auto;white-space:nowrap}
         .device-card{background:linear-gradient(145deg,#101f2d,#0e1a27);border:1px solid #354555;border-radius:11px;padding:7px 9px;margin-bottom:5px;min-width:0}
@@ -203,16 +231,29 @@ class EnergieDashboard extends IPSModule
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
         .updated{font-size:9px;color:#71869a;text-align:right;padding:5px 2px 1px}
         @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.power-value{font-size:10px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
-        </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="summary">';
-        foreach ([
-            ['key'=>'today','label'=>'Heute','icon'=>'▦','class'=>'today'],
-            ['key'=>'yesterday','label'=>'Gestern','icon'=>'▦','class'=>'yesterday'],
-            ['key'=>'year','label'=>'Jahr','icon'=>'▦','class'=>'year']
-        ] as $item) {
-            $value = $item['key'] === 'year' ? $fmtYear($data['totals']['year']) : $fmt($data['totals'][$item['key']]);
-            $html .= '<div class="summary-card ' . $item['class'] . '"><div class="summary-top"><span class="summary-icon">' . $item['icon'] . '</span>' . $item['label'] . '</div><div class="summary-value">' . $value . '</div></div>';
+        </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="overview-title">Gesamtverbrauch</div><div class="overview-grid">';
+        $overview = [
+            ['Heute',$fmt($data['totals']['today'])], ['Gestern',$fmt($data['totals']['yesterday'])],
+            ['Jahr ' . $yearNow,$fmtYear($data['totals']['year'])], ['Jahr ' . ($yearNow-1),$fmtYear($data['totals']['previousYear'])],
+            ['Jahr ' . ($yearNow-2),$fmtYear($data['totals']['year2'])], ['Jahr ' . ($yearNow-3),$fmtYear($data['totals']['year3'])],
+            ['Solar heute',$fmt($data['solar']['today'])], ['Solar aktuell',number_format($data['solar']['powerW'],0,',','.').' W']
+        ];
+        foreach ($overview as $i=>$item) {
+            $class = $i >= 6 ? ' solar' : '';
+            $html .= '<div class="gauge'.$class.'"><div class="v">'.$item[1].'</div><div class="l">'.$item[0].'</div></div>';
         }
         $html .= '</div>';
+        $chartItems = $data['dailyTotal'];
+        $maxChart = max(1.0, ...array_column($chartItems, 'value'));
+        $chart = '<svg class="chart" viewBox="0 0 560 205" role="img" aria-label="Gesamtverbrauch der letzten sieben Tage">';
+        $chart .= '<line x1="38" y1="165" x2="548" y2="165" stroke="#9aa8b6" stroke-width="1"/><line x1="38" y1="95" x2="548" y2="95" stroke="#596879" stroke-dasharray="5 6"/><line x1="38" y1="25" x2="548" y2="25" stroke="#596879" stroke-dasharray="5 6"/>';
+        foreach ($chartItems as $i=>$point) {
+            $x = 48 + $i * 72; $barH = 125 * ((float)$point['value'] / $maxChart); $y = 165 - $barH;
+            $chart .= '<rect x="'.$x.'" y="'.round($y,1).'" width="43" height="'.round($barH,1).'" rx="3" fill="#1764b2" stroke="#39a9ff" stroke-width="1.5"/><rect x="'.$x.'" y="'.round($y,1).'" width="43" height="4" fill="#e6d72c"/>';
+            $chart .= '<text class="chart-value" x="'.($x+21).'" y="'.max(15,round($y-5,1)).'" text-anchor="middle">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
+        }
+        $chart .= '</svg><div class="chart-label">Verbrauch in kWh · letzte 7 Tage</div>';
+        $html .= '<div class="chart-card"><div class="chart-title">Täglicher Gesamtverbrauch</div>'.$chart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
