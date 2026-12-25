@@ -181,9 +181,23 @@ class EnergieDashboard extends IPSModule
         $after = null;
         foreach ($history as $sample) {
             $t = (int)$sample['t'];
-            if ($t <= $start) $before = $sample;
-            if ($t <= $end) $after = $sample; else break;
+            if ($t <= $start) {
+                $before = $sample;
+            }
+            if ($t <= $end) {
+                $after = $sample;
+            } else {
+                break;
+            }
         }
+
+        // Bei einer frisch angelegten Instanz gibt es noch keinen Messpunkt
+        // vor Periodenbeginn. Dann den ersten Messpunkt innerhalb des
+        // Zeitraums als Start-Basis verwenden (Teilzeitraum statt immer 0).
+        if ($before === null && isset($history[0]) && (int)$history[0]['t'] >= $start && (int)$history[0]['t'] <= $end) {
+            $before = $history[0];
+        }
+
         if ($before === null || $after === null) return 0.0;
         $delta = (float)$after['v'] - (float)$before['v'];
         return $delta >= 0 ? round($delta, 3) : 0.0;
