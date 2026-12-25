@@ -22,7 +22,27 @@
       "type": "SelectVariable",
       "name": "SolarPowerVariableID",
       "caption": "Solarleistung aktuell (W)"
+    },,
+    {
+      "type": "SelectVariable",
+      "name": "AnnualVariableCurrentID",
+      "caption": "Jahresverbrauch aktuelles Jahr (kWh)"
     },
+    {
+      "type": "SelectVariable",
+      "name": "AnnualVariablePrevious1ID",
+      "caption": "Jahresverbrauch Vorjahr (kWh)"
+    },
+    {
+      "type": "SelectVariable",
+      "name": "AnnualVariablePrevious2ID",
+      "caption": "Jahresverbrauch vor 2 Jahren (kWh)"
+    },
+    {
+      "type": "SelectVariable",
+      "name": "AnnualVariablePrevious3ID",
+      "caption": "Jahresverbrauch vor 3 Jahren (kWh)"
+    }
     {
       "type": "List",
       "name": "Sources",
