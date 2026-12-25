@@ -228,6 +228,35 @@ class EnergieDashboard extends IPSModule
         ];
     }
 
+    public function GetDayChartData(string $date): array
+    {
+        $dayStart = strtotime($date . ' 00:00:00');
+        if ($dayStart === false || date('Y-m-d', $dayStart) !== $date || $dayStart > strtotime('today')) {
+            throw new InvalidArgumentException('Ungültiges Tagesdatum');
+        }
+        $now = time();
+        $dayEnd = min($dayStart + 86399, $now);
+        $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        $solarID = $this->ReadPropertyInteger('SolarEnergyVariableID');
+        $items = [];
+        for ($hour = 0; $hour < 24; $hour++) {
+            $start = $dayStart + $hour * 3600;
+            $end = min($start + 3599, $dayEnd);
+            $value = ($start > $now || $totalID <= 0) ? 0.0 : $this->GetCounterAggregate($totalID, 0, $start, $end);
+            $solar = ($start > $now || $solarID <= 0) ? 0.0 : $this->GetCounterAggregate($solarID, 0, $start, $end);
+            $average = 0.0;
+            if ($totalID > 0) {
+                for ($offset = 1; $offset <= 7; $offset++) {
+                    $sampleStart = $start - $offset * 86400;
+                    $average += $this->GetCounterAggregate($totalID, 0, $sampleStart, $sampleStart + 3599);
+                }
+                $average /= 7;
+            }
+            $items[] = ['hour'=>sprintf('%02d', $hour), 'value'=>$value, 'average'=>$average, 'solar'=>$solar];
+        }
+        return ['date'=>$date, 'hourlyTotal'=>$items];
+    }
+
     private function GetCounterAggregate(int $variableID, int $level, int $start, int $end): float
     {
         $archiveID = $this->ReadPropertyInteger('ArchiveID');
@@ -345,36 +374,9 @@ class EnergieDashboard extends IPSModule
         }
         $chart .= '</svg>';
         $html .= '<div class="chart-card">'.$chart.'</div>';
-        $hourItems = $data['hourlyTotal'];
-        $hourMax = 0.001;
-        foreach ($hourItems as $point) $hourMax = max($hourMax, (float)$point['value'], (float)$point['average'], (float)$point['solar']);
-        $plotLeft = 22; $plotRight = 548; $plotTop = 18; $plotBottom = 148;
-        $hourPoints = []; $averagePoints = []; $solarPoints = [];
-        foreach ($hourItems as $i=>$point) {
-            $x = $plotLeft + ($i / 23) * ($plotRight - $plotLeft);
-            $y = $plotBottom - ((float)$point['value'] / $hourMax) * ($plotBottom - $plotTop);
-            $averageY = $plotBottom - ((float)$point['average'] / $hourMax) * ($plotBottom - $plotTop);
-            $solarY = $plotBottom - ((float)$point['solar'] / $hourMax) * ($plotBottom - $plotTop);
-            $hourPoints[] = [round($x,1), round($y,1)];
-            $averagePoints[] = [round($x,1), round($averageY,1)];
-            $solarPoints[] = [round($x,1), round($solarY,1)];
-        }
-        $linePoints = implode(' ', array_map(static fn($p)=>$p[0].','.$p[1], $hourPoints));
-        $averageLinePoints = implode(' ', array_map(static fn($p)=>$p[0].','.$p[1], $averagePoints));
-        $solarLinePoints = implode(' ', array_map(static fn($p)=>$p[0].','.$p[1], $solarPoints));
-        $areaPoints = $plotLeft.','.$plotBottom.' '.$linePoints.' '.$plotRight.','.$plotBottom;
-        $dayChart = '<svg class="chart" viewBox="0 0 560 185" role="img" aria-label="Tagesverlauf mit Durchschnitt der letzten sieben Tage">';
-        for ($h=0; $h<=24; $h+=2) {
-            $x = $plotLeft + ($h / 24) * ($plotRight - $plotLeft);
-            $dayChart .= '<line x1="'.round($x,1).'" y1="'.$plotTop.'" x2="'.round($x,1).'" y2="'.$plotBottom.'" stroke="#718096" stroke-dasharray="3 7" opacity=".55"/>';
-        }
-        $dayChart .= '<line x1="'.$plotLeft.'" y1="'.$plotBottom.'" x2="'.$plotRight.'" y2="'.$plotBottom.'" stroke="#d4dbe3" stroke-width="2"/>';
-        $dayChart .= '<polygon points="'.$areaPoints.'" fill="#7436a8" opacity=".48"/><polyline points="'.$linePoints.'" fill="none" stroke="#168de0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'.$averageLinePoints.'" fill="none" stroke="#f0c84b" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'.$solarLinePoints.'" fill="none" stroke="#55c878" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
-        foreach ([0,6,12,18,23] as $h) {
-            $x = $plotLeft + ($h / 23) * ($plotRight - $plotLeft);
-            $dayChart .= '<text x="'.round($x,1).'" y="174" text-anchor="'.($h===0?'start':($h===23?'end':'middle')).'" font-size="12" fill="#aebdca">'.($h===23?'24':sprintf('%02d',$h)).'</text>';
-        }
-        $dayChart .= '</svg><div class="chart-label"><span style="color:#168de0">━</span> Heute &nbsp; <span style="color:#f0c84b">┄</span> Durchschnitt (7 Tage) &nbsp; <span style="color:#55c878">━</span> Solarertrag</div>';
+        $dayChart = '<div class="day-nav"><button type="button" class="day-arrow" id="dayPrev">‹</button><strong id="dayDate">'.date('d.m.Y').'</strong><button type="button" class="day-arrow" id="dayNext" disabled>›</button></div><div id="dayChartSvg"></div><div class="chart-label"><span style="color:#168de0">━</span> Verbrauch &nbsp; <span style="color:#f0c84b">┄</span> Durchschnitt (7 Tage) &nbsp; <span style="color:#55c878">━</span> Solarertrag</div>';
+        $dayChart .= '<style>.day-nav{display:flex;align-items:center;justify-content:center;gap:18px;margin:2px 0 8px;color:#e8f0f7;font-size:13px}.day-arrow{border:1px solid #40566b;background:#223447;color:#fff;border-radius:8px;width:32px;height:29px;font-size:23px;line-height:20px;cursor:pointer}.day-arrow:disabled{opacity:.3}.day-chart-svg{touch-action:pan-y;user-select:none}</style>';
+        $dayChart .= '<script>(function(){const root=document.currentScript.parentElement,dateEl=root.querySelector("#dayDate"),svgEl=root.querySelector("#dayChartSvg"),prev=root.querySelector("#dayPrev"),next=root.querySelector("#dayNext");let selected=new Date();selected.setHours(0,0,0,0);const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());function draw(items){let max=.001;items.forEach(p=>max=Math.max(max,+p.value,+p.average,+p.solar));const L=22,R=548,T=18,B=148;function points(key){return items.map((p,i)=>{const x=L+i/23*(R-L),y=B-(+p[key]/max)*(B-T);return x.toFixed(1)+","+y.toFixed(1)}).join(" ")}const line=points("value"),avg=points("average"),solar=points("solar"),area=L+","+B+" "+line+" "+R+","+B;let s="<svg class=\"chart day-chart-svg\" viewBox=\"0 0 560 185\" role=\"img\" aria-label=\"Tagesverlauf\">";for(let h=0;h<=24;h+=2){const x=L+h/24*(R-L);s+="<line x1=\""+x+"\" y1=\""+T+"\" x2=\""+x+"\" y2=\""+B+"\" stroke=\"#718096\" stroke-dasharray=\"3 7\" opacity=\".55\"/>"}s+="<line x1=\""+L+"\" y1=\""+B+"\" x2=\""+R+"\" y2=\""+B+"\" stroke=\"#d4dbe3\" stroke-width=\"2\"/><polygon points=\""+area+"\" fill=\"#7436a8\" opacity=\".48\"/><polyline points=\""+line+"\" fill=\"none\" stroke=\"#168de0\" stroke-width=\"3\" stroke-linecap=\"round\"/><polyline points=\""+avg+"\" fill=\"none\" stroke=\"#f0c84b\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><polyline points=\""+solar+"\" fill=\"none\" stroke=\"#55c878\" stroke-width=\"2.5\"/>";[0,6,12,18,23].forEach(h=>{const x=L+h/23*(R-L);s+="<text x=\""+x+"\" y=\"174\" text-anchor=\""+(h===0?"start":h===23?"end":"middle")+"\" font-size=\"12\" fill=\"#aebdca\">"+(h===23?"24":pad(h))+"</text>"});svgEl.innerHTML=s+"</svg>"}async function load(){const d=iso(selected);dateEl.textContent=selected.toLocaleDateString("de-DE");next.disabled=d===iso(new Date());try{const url="api.php?instanceID="+encodeURIComponent("'.(int)$this->InstanceID().'")+"&date="+d;const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();draw(data.hourlyTotal||[])}catch(e){svgEl.innerHTML="<div style=\"color:#e8a0a0;padding:12px\">Tagesdaten konnten nicht geladen werden.</div>"}}function move(n){selected.setDate(selected.getDate()+n);if(selected>new Date(new Date().setHours(0,0,0,0)))selected=new Date();load()}prev.addEventListener("click",()=>move(-1));next.addEventListener("click",()=>move(1));let x0=0;root.addEventListener("touchstart",e=>{x0=e.changedTouches[0].screenX},{passive:true});root.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-x0;if(Math.abs(dx)>45)move(dx<0?-1:1)},{passive:true});load()})();</script>';
         $html .= '<div class="chart-card"><div class="chart-title">Tagesverlauf</div>'.$dayChart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
