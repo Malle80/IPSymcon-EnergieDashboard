@@ -9,6 +9,11 @@
       ]
     },
     {
+      "type": "SelectVariable",
+      "name": "TotalVariableID",
+      "caption": "Gesamtverbrauch – Zählerstandsvariable (kWh)"
+    },
+    {
       "type": "List",
       "name": "Sources",
       "caption": "Verbrauchsquellen",
