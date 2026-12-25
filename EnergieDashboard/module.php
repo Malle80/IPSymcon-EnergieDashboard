@@ -12,6 +12,7 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterAttributeString('Samples', '{}');
+        $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
     }
 
@@ -57,6 +58,7 @@ class EnergieDashboard extends IPSModule
             $this->CollectSource($source['VariableID'], $now);
         }
         $this->PruneSamples($now);
+        $this->UpdateHTMLVariable();
     }
 
     public function GetDashboardData(): array
@@ -123,6 +125,36 @@ class EnergieDashboard extends IPSModule
             'daily' => array_map(static fn($k,$v) => ['date'=>$k,'value'=>round($v,3)], array_keys($daily), array_values($daily)),
             'monthly' => array_map(static fn($k,$v) => ['month'=>$k,'value'=>round($v,3)], array_keys($monthly), array_values($monthly))
         ];
+    }
+
+
+    private function UpdateHTMLVariable(): void
+    {
+        $data = $this->GetDashboardData();
+        $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
+        $html = '<div style="font-family:Arial,sans-serif;color:#243447;padding:12px">'
+            . '<h2>Stromverbrauch</h2><div style="display:flex;flex-wrap:wrap;gap:12px">';
+        foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Dieser Monat','year'=>'Dieses Jahr'] as $key=>$label) {
+            $html .= '<div style="background:#edf3f8;border-radius:10px;padding:14px;min-width:130px;flex:1">'
+                . '<div style="font-size:13px;color:#526579">' . $label . '</div><strong style="font-size:24px">'
+                . $fmt($data['totals'][$key]) . '</strong></div>';
+        }
+        $html .= '</div><h3>Verbrauch je Quelle</h3><table style="width:100%;border-collapse:collapse">'
+            . '<tr><th style="text-align:left;padding:8px;border-bottom:1px solid #ccd5df">Verbraucher</th>'
+            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Heute</th>'
+            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Gestern</th>'
+            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Monat</th>'
+            . '<th style="text-align:right;padding:8px;border-bottom:1px solid #ccd5df">Jahr</th></tr>';
+        foreach ($data['sources'] as $source) {
+            $html .= '<tr><td style="padding:8px;border-bottom:1px solid #e1e6eb">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</td>';
+            foreach (['today','yesterday','month','year'] as $key) {
+                $html .= '<td style="text-align:right;padding:8px;border-bottom:1px solid #e1e6eb">' . $fmt($source[$key]) . '</td>';
+            }
+            $html .= '</tr>';
+        }
+        $html .= '</table><div style="font-size:11px;color:#718096;margin-top:10px">Aktualisiert: '
+            . date('d.m.Y H:i:s') . '</div></div>';
+        SetValue($this->GetIDForIdent('HTML'), $html);
     }
 
     private function CollectSource(int $variableID, ?int $timestamp = null): void
