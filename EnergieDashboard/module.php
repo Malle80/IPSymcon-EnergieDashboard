@@ -256,9 +256,8 @@ class EnergieDashboard extends IPSModule
             ['year3','Jahr '.($yearNow-3),$data['totals']['year3'],$data['solar']['year3']]
         ];
         foreach ($gaugeItems as $item) {
-            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="gauge-ring" cx="50" cy="50" r="45"/><path class="gauge-upper" d="M 5 50 A 45 45 0 0 1 95 50"/><path class="gauge-lower" d="M 95 50 A 45 45 0 0 1 5 50"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.$fmt($item[2]).'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.$fmt($item[3]).'</div><div class="solar-l">Solar</div></div></div></div>';
+            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="gauge-ring" cx="50" cy="50" r="45"/><path class="gauge-upper" d="M 5 50 A 45 45 0 0 1 95 50"/><path class="gauge-lower" d="M 95 50 A 45 45 0 0 1 5 50"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
         }
-        $html .= '<div class="gauge power"><div class="gauge-content"><div class="v">'.number_format($data['solar']['powerW'],0,',','.').' W</div><div class="l">Solar aktuell</div></div></div>';
         $html .= '</div>';
         $chartItems = $data['dailyTotal'];
         $maxChart = 1.0;
@@ -276,8 +275,8 @@ class EnergieDashboard extends IPSModule
             $labelY = $consumptionH > 22 ? $consumptionY + min($consumptionH - 3, 17) : max(15, $solarY - 5);
             $chart .= '<text class="chart-value" x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
         }
-        $chart .= '</svg><div class="chart-label"><span style="color:#39a9ff">■</span> Verbrauch &nbsp; <span style="color:#e6d72c">■</span> Solarertrag · letzte 7 Tage</div>';
-        $html .= '<div class="chart-card"><div class="chart-title">Gesamtverbrauch + Solarertrag</div>'.$chart.'</div>';
+        $chart .= '</svg>';
+        $html .= '<div class="chart-card">'.$chart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
