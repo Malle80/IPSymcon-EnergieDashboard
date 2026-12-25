@@ -156,9 +156,20 @@ class EnergieDashboard extends IPSModule
         for ($hour = 0; $hour < 24; $hour++) {
             $hourStart = $today + ($hour * 3600);
             $hourEnd = min($hourStart + 3599, $now);
+            $currentHour = $hourStart > $now || $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd);
+            $averageHour = 0.0;
+            if ($totalID > 0) {
+                // Durchschnittliches Stundenprofil aus den letzten sieben vollständig abgeschlossenen Tagen.
+                for ($dayOffset = 1; $dayOffset <= 7; $dayOffset++) {
+                    $sampleStart = strtotime('-' . $dayOffset . ' days', $today) + ($hour * 3600);
+                    $averageHour += $this->GetCounterAggregate($totalID, 0, $sampleStart, $sampleStart + 3599);
+                }
+                $averageHour /= 7;
+            }
             $hourlyTotal[] = [
                 'hour'=>sprintf('%02d', $hour),
-                'value'=>$hourStart > $now || $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd)
+                'value'=>$currentHour,
+                'average'=>$averageHour
             ];
         }
         $totals = [
@@ -312,28 +323,31 @@ class EnergieDashboard extends IPSModule
         $html .= '<div class="chart-card">'.$chart.'</div>';
         $hourItems = $data['hourlyTotal'];
         $hourMax = 0.001;
-        foreach ($hourItems as $point) $hourMax = max($hourMax, (float)$point['value']);
+        foreach ($hourItems as $point) $hourMax = max($hourMax, (float)$point['value'], (float)$point['average']);
         $plotLeft = 22; $plotRight = 548; $plotTop = 18; $plotBottom = 148;
-        $hourPoints = [];
+        $hourPoints = []; $averagePoints = [];
         foreach ($hourItems as $i=>$point) {
             $x = $plotLeft + ($i / 23) * ($plotRight - $plotLeft);
             $y = $plotBottom - ((float)$point['value'] / $hourMax) * ($plotBottom - $plotTop);
+            $averageY = $plotBottom - ((float)$point['average'] / $hourMax) * ($plotBottom - $plotTop);
             $hourPoints[] = [round($x,1), round($y,1)];
+            $averagePoints[] = [round($x,1), round($averageY,1)];
         }
         $linePoints = implode(' ', array_map(static fn($p)=>$p[0].','.$p[1], $hourPoints));
+        $averageLinePoints = implode(' ', array_map(static fn($p)=>$p[0].','.$p[1], $averagePoints));
         $areaPoints = $plotLeft.','.$plotBottom.' '.$linePoints.' '.$plotRight.','.$plotBottom;
-        $dayChart = '<svg class="chart" viewBox="0 0 560 185" role="img" aria-label="Stromverbrauch im Tagesverlauf">';
+        $dayChart = '<svg class="chart" viewBox="0 0 560 185" role="img" aria-label="Tagesverlauf mit Durchschnitt der letzten sieben Tage">';
         for ($h=0; $h<=24; $h+=2) {
             $x = $plotLeft + ($h / 24) * ($plotRight - $plotLeft);
             $dayChart .= '<line x1="'.round($x,1).'" y1="'.$plotTop.'" x2="'.round($x,1).'" y2="'.$plotBottom.'" stroke="#718096" stroke-dasharray="3 7" opacity=".55"/>';
         }
         $dayChart .= '<line x1="'.$plotLeft.'" y1="'.$plotBottom.'" x2="'.$plotRight.'" y2="'.$plotBottom.'" stroke="#d4dbe3" stroke-width="2"/>';
-        $dayChart .= '<polygon points="'.$areaPoints.'" fill="#7436a8" opacity=".62"/><polyline points="'.$linePoints.'" fill="none" stroke="#168de0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+        $dayChart .= '<polygon points="'.$areaPoints.'" fill="#7436a8" opacity=".48"/><polyline points="'.$linePoints.'" fill="none" stroke="#168de0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'.$averageLinePoints.'" fill="none" stroke="#f0c84b" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>';
         foreach ([0,6,12,18,23] as $h) {
             $x = $plotLeft + ($h / 23) * ($plotRight - $plotLeft);
             $dayChart .= '<text x="'.round($x,1).'" y="174" text-anchor="'.($h===0?'start':($h===23?'end':'middle')).'" font-size="12" fill="#aebdca">'.($h===23?'24':sprintf('%02d',$h)).'</text>';
         }
-        $dayChart .= '</svg>';
+        $dayChart .= '</svg><div class="chart-label"><span style="color:#168de0">━</span> Heute &nbsp; <span style="color:#f0c84b">┄</span> Durchschnitt (7 Tage)</div>';
         $html .= '<div class="chart-card"><div class="chart-title">Tagesverlauf</div>'.$dayChart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
