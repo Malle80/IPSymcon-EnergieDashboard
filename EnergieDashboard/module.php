@@ -184,7 +184,7 @@ class EnergieDashboard extends IPSModule
         .top .rank{background:#128fe3;color:#fff}
         .device-icon{font-size:25px;line-height:1;width:30px;text-align:center;flex:0 0 30px}
         .device-name{font-size:15px;font-weight:800;overflow-wrap:anywhere;flex:1}
-        .today-value{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+        .today-value{font-size:13px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
         .bar{height:11px;background:#405165;border-radius:12px;overflow:hidden;margin-bottom:12px}
         .bar-fill{height:100%;border-radius:12px;background:linear-gradient(90deg,#0795f3,#39b6ff)}
         .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -196,7 +196,7 @@ class EnergieDashboard extends IPSModule
         .stat-bar{height:8px;background:#405165;border-radius:10px;overflow:hidden;margin-top:8px}
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
         .updated{font-size:10px;color:#71869a;text-align:right;padding:8px 2px 2px}
-        @media(max-width:390px){.ed{padding:9px 8px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:6px;margin-bottom:17px}.summary-card{padding:10px 7px;border-radius:13px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:10px;border-radius:14px;margin-bottom:9px}.device-head{gap:7px;margin-bottom:9px}.rank{width:26px;height:26px;flex-basis:26px;font-size:12px}.device-icon{font-size:21px;width:25px;flex-basis:25px}.device-name{font-size:13px}.today-value{font-size:13px}.bar{height:9px;margin-bottom:9px}.stats{gap:7px}.stat{padding:8px;border-radius:10px}.stat-label{font-size:10px}.stat-value{font-size:clamp(11px,3vw,14px)}.stat-bar{height:7px;margin-top:7px}}
+        @media(max-width:390px){.ed{padding:9px 8px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:6px;margin-bottom:17px}.summary-card{padding:10px 7px;border-radius:13px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:10px;border-radius:14px;margin-bottom:9px}.device-head{gap:7px;margin-bottom:9px}.rank{width:26px;height:26px;flex-basis:26px;font-size:12px}.device-icon{font-size:21px;width:25px;flex-basis:25px}.device-name{font-size:13px}.today-value{font-size:12px}.bar{height:9px;margin-bottom:9px}.stats{gap:7px}.stat{padding:8px;border-radius:10px}.stat-label{font-size:10px}.stat-value{font-size:clamp(11px,3vw,14px)}.stat-bar{height:7px;margin-top:7px}}
         </style><div class="ed"><div class="head"><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div><div class="summary">';
         foreach ([
             ['key'=>'today','label'=>'Heute','icon'=>'▦','class'=>'today'],
