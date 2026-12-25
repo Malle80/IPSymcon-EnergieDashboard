@@ -33,7 +33,16 @@
         {
           "name": "VariableID",
           "caption": "Zählerstandsvariable (kWh)",
-          "width": "300px",
+          "width": "260px",
+          "edit": {
+            "type": "SelectVariable"
+          },
+          "add": 0
+        },
+        {
+          "name": "PowerVariableID",
+          "caption": "Aktuelle Leistung (W)",
+          "width": "260px",
           "edit": {
             "type": "SelectVariable"
           },
