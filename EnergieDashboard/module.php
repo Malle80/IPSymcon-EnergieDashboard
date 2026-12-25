@@ -327,7 +327,7 @@ class EnergieDashboard extends IPSModule
                 $g = (int)round(205 - 150 * max(0.0, min(1.0, ($level - 0.6) / 0.4)));
                 $consumptionColor = sprintf('#%02x%02x%02x', $r, $g, 65);
             } else {
-                $consumptionColor = $gaugeColor((float)$item[2], $consumptionMax, $consumptionMax);
+                $consumptionColor = $gaugeColor(max(0.0, $consumptionMax - (float)$item[2]), $consumptionMax, $consumptionMax);
             }
             $solarGreenAt = $isDay ? 3.0 : ($isMonth ? 80.0 : 400.0);
             $solarColor = $gaugeColor((float)$item[3], $solarMax, $solarGreenAt);
