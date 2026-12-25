@@ -9,7 +9,11 @@ if ($id <= 0 || !IPS_InstanceExists($id)) {
     exit;
 }
 try {
-    echo json_encode(EDASH_GetDashboardData($id), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (isset($_GET['date'])) {
+        echo json_encode(EDASH_GetDayChartData($id, (string)$_GET['date']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } else {
+        echo json_encode(EDASH_GetDashboardData($id), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
