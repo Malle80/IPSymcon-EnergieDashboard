@@ -194,10 +194,3 @@ class EnergieDashboard extends IPSModule
         return $result;
     }
 }
-
-function EDASH_Collect($InstanceID)
-{
-    if (IPS_InstanceExists((int)$InstanceID)) {
-        IPS_RequestAction((int)$InstanceID, 'Refresh', true);
-    }
-}
