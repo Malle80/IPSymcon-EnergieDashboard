@@ -11,6 +11,7 @@ class EnergieDashboard extends IPSModule
         parent::Create();
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyInteger('RetentionDays', 800);
+        $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterAttributeString('Samples', '{}');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
@@ -85,7 +86,8 @@ class EnergieDashboard extends IPSModule
         }
 
         foreach ($this->GetConfiguredSources() as $source) {
-            $history = $samples[(string)$source['VariableID']] ?? [];
+            $history = $this->GetArchiveHistory($source['VariableID']);
+            if (count($history) < 2) $history = $samples[(string)$source['VariableID']] ?? [];
             $row = [
                 'name' => $source['Name'],
                 'variableID' => $source['VariableID'],
@@ -146,7 +148,7 @@ class EnergieDashboard extends IPSModule
         foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Dieser Monat','year'=>'Dieses Jahr'] as $key=>$label) {
             $html .= '<div class="kpi"><div class="label">' . $label . '</div><div class="value">' . $fmt($data['totals'][$key]) . '</div></div>';
         }
-        $html .= '</div><h3>Verbrauch je Quelle</h3>';
+        $html .= '</div><h3>Verlauf – letzte 30 Tage</h3>' . $this->RenderSvgChart($data['daily'], 'date', 'Tagesverbrauch') . '<h3>Verlauf – letzte 12 Monate</h3>' . $this->RenderSvgChart($data['monthly'], 'month', 'Monatsverbrauch') . '<h3>Verbrauch je Quelle</h3>';
         foreach ($data['sources'] as $source) {
             $html .= '<div class="source"><div class="name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="metrics">';
             foreach (['today'=>'Heute','yesterday'=>'Gestern','month'=>'Monat','year'=>'Jahr'] as $key=>$label) {
@@ -156,6 +158,47 @@ class EnergieDashboard extends IPSModule
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
+    }
+
+    private function GetArchiveHistory(int $variableID): array
+    {
+        $archiveID = $this->ReadPropertyInteger('ArchiveID');
+        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID)) return [];
+        $start = time() - max(90, $this->ReadPropertyInteger('RetentionDays')) * 86400;
+        $values = AC_GetLoggedValues($archiveID, $variableID, $start, time(), 0);
+        if (!is_array($values)) return [];
+        $history = [];
+        foreach ($values as $entry) {
+            if (!isset($entry['TimeStamp'], $entry['Value']) || !is_numeric($entry['Value'])) continue;
+            $history[] = ['t'=>(int)$entry['TimeStamp'], 'v'=>(float)$entry['Value']];
+        }
+        usort($history, static fn($a,$b) => $a['t'] <=> $b['t']);
+        $previous = AC_GetLoggedValues($archiveID, $variableID, 0, $start - 1, 1);
+        if (is_array($previous) && isset($previous[0]['TimeStamp'], $previous[0]['Value'])) {
+            array_unshift($history, ['t'=>(int)$previous[0]['TimeStamp'], 'v'=>(float)$previous[0]['Value']]);
+        }
+        return $history;
+    }
+
+    private function RenderSvgChart(array $items, string $key, string $label): string
+    {
+        if (count($items) < 2) return '<div style="color:#718096;padding:12px">Noch nicht genügend Archivwerte für ein Diagramm.</div>';
+        $values = array_map(static fn($item) => (float)$item['value'], $items);
+        $max = max(0.001, max($values));
+        $width = 640; $height = 190; $left = 34; $right = 10; $top = 12; $bottom = 28;
+        $points = [];
+        $count = count($items);
+        foreach ($items as $i=>$item) {
+            $x = $left + ($count <= 1 ? 0 : $i * ($width-$left-$right) / ($count-1));
+            $y = $top + ($height-$top-$bottom) * (1 - ((float)$item['value'] / $max));
+            $points[] = round($x,1) . ',' . round($y,1);
+        }
+        $polyline = implode(' ', $points);
+        return '<svg viewBox="0 0 '.$width.' '.$height.'" role="img" aria-label="'.htmlspecialchars($label,ENT_QUOTES,'UTF-8').'" style="display:block;width:100%;height:auto;max-height:220px">'
+            . '<line x1="'.$left.'" y1="'.($height-$bottom).'" x2="'.$width.'" y2="'.($height-$bottom).'" stroke="#cbd5e1"/>'
+            . '<polyline points="'.$polyline.'" fill="none" stroke="#2684c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+            . '<text x="'.$left.'" y="'.($height-7).'" font-size="11" fill="#64748b">'.htmlspecialchars((string)($items[0][$key] ?? ''),ENT_QUOTES,'UTF-8').'</text>'
+            . '<text x="'.($width-$right).'" y="'.($height-7).'" text-anchor="end" font-size="11" fill="#64748b">'.htmlspecialchars((string)($items[$count-1][$key] ?? ''),ENT_QUOTES,'UTF-8').'</text></svg>';
     }
 
     private function CollectSource(int $variableID, ?int $timestamp = null): void
