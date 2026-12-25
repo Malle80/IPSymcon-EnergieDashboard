@@ -163,47 +163,44 @@ class EnergieDashboard extends IPSModule
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
-        html,body{margin:0;padding:0;background:#050505;color:#f5f5f5}
-        .ed{font-family:Arial,Helvetica,sans-serif;background:#050505;color:#f5f5f5;width:100%;padding:12px 10px;overflow:hidden}
-        .source{display:grid;grid-template-columns:minmax(105px,1.05fr) minmax(0,2fr);gap:12px;padding:13px 2px 15px;border-bottom:1px solid #252525;align-items:center}
-        .device{min-width:0}.name{font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;margin-bottom:17px}
-        .power{font-size:17px;font-weight:600;text-align:center;white-space:nowrap;color:#f2f2f2}
-        .rows{display:flex;flex-direction:column;gap:10px;min-width:0}
-        .meter-row{display:grid;grid-template-columns:52px minmax(45px,1fr) 76px;gap:8px;align-items:center;min-width:0}
-        .period{font-size:12px;color:#f0f0f0;white-space:nowrap}
-        .amount{font-size:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-        .track{height:14px;border-radius:10px;background:#777;overflow:hidden;position:relative}
-        .track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(16.666% - 1px),rgba(255,255,255,.75) calc(16.666% - 1px),rgba(255,255,255,.75) 16.666%);pointer-events:none}
-        .fill{height:100%;border-radius:10px 0 0 10px;min-width:3px}
-        .today{background:#168ee8}.yesterday{background:#34a853}.year{background:#42a65a}
-        .updated{font-size:10px;color:#777;text-align:right;padding:12px 2px 2px}
-        @media(max-width:390px){.ed{padding:9px 7px}.source{grid-template-columns:minmax(88px,.9fr) minmax(0,2fr);gap:8px}.meter-row{grid-template-columns:46px minmax(35px,1fr) 69px;gap:6px}.name{font-size:13px}.period,.amount{font-size:11px}.power{font-size:15px}}
-        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 16px}
-        .summary-card{background:#18232d;border:1px solid #293744;border-radius:11px;padding:11px 9px;min-width:0}
-        .summary-label{font-size:11px;color:#aab8c5;margin-bottom:6px}
-        .summary-value{font-size:clamp(16px,4vw,22px);font-weight:700;color:#fff;white-space:nowrap}
-        .section-title{font-size:14px;font-weight:700;color:#e8eef4;margin:8px 2px 5px}
-        </style><div class="ed"><div class="summary">'; 
+        html,body{margin:0;padding:0;background:#0b1118;color:#f4f7fb}
+        .ed{font-family:Arial,Helvetica,sans-serif;background:#0b1118;color:#f4f7fb;width:100%;padding:14px;overflow:hidden}
+        .head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 14px;gap:8px}
+        .heading{font-size:21px;font-weight:750;letter-spacing:-.4px}.sub{font-size:11px;color:#8e9baa;margin-top:4px}
+        .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:20px}
+        .summary-card{background:linear-gradient(145deg,#1b2937,#14202b);border:1px solid #293a49;border-radius:13px;padding:12px 10px;min-width:0}
+        .summary-label{font-size:11px;color:#a8b7c5;margin-bottom:7px}
+        .summary-value{font-size:clamp(15px,3.8vw,22px);font-weight:750;color:#fff;white-space:nowrap;letter-spacing:-.3px}
+        .section-title{font-size:14px;font-weight:700;color:#e8eef4;margin:0 2px 10px}
+        .section-sub{font-size:11px;font-weight:400;color:#8796a5;margin-left:5px}
+        .device-card{background:#151f29;border:1px solid #263441;border-radius:14px;padding:13px;margin-bottom:10px;min-width:0}
+        .device-card.top{border-color:#277fc0;background:linear-gradient(135deg,#192b3b,#151f29 70%)}
+        .device-head{display:flex;align-items:center;gap:9px;margin-bottom:12px;min-width:0}
+        .rank{width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#293846;color:#b9c7d4;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+        .top .rank{background:#167ac0;color:#fff}
+        .device-name{font-size:14px;font-weight:700;overflow-wrap:anywhere;flex:1}
+        .today-block{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+        .today-label{font-size:12px;color:#9eafbd}.today-value{font-size:20px;font-weight:750;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .bar{height:9px;background:#344351;border-radius:10px;overflow:hidden;margin-bottom:12px}
+        .bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#168ee8,#43b5ff)}
+        .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .stat{background:#202d39;border-radius:9px;padding:9px 10px;min-width:0}
+        .stat-label{font-size:10px;color:#a5b3c0;margin-bottom:5px}
+        .stat-value{font-size:14px;font-weight:700;color:#f4f7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .yesterday .stat-value{color:#65c987}.year .stat-value{color:#72c99a}
+        .updated{font-size:10px;color:#71808e;text-align:right;padding:8px 2px 2px}
+        @media(max-width:390px){.ed{padding:10px 8px}.summary{gap:6px}.summary-card{padding:10px 7px}.summary-label{font-size:10px}.device-card{padding:11px}.today-value{font-size:18px}.stat{padding:8px}.stat-value{font-size:13px}}
+        </style><div class="ed"><div class="head"><div><div class="heading">Stromverbrauch</div><div class="sub">Verbrauchsübersicht deiner Geräte</div></div></div><div class="summary">';
         foreach (['today'=>'Heute gesamt','yesterday'=>'Gestern gesamt','year'=>'Jahr gesamt'] as $key=>$label) {
             $html .= '<div class="summary-card"><div class="summary-label">' . $label . '</div><div class="summary-value">' . $fmt($data['totals'][$key]) . '</div></div>';
         }
-        $html .= '</div><div class="section-title">Geräte-Ranking · sortiert nach Tagesverbrauch</div>';
-        foreach ($sources as $source) {
+        $html .= '</div><div class="section-title">Geräte-Ranking <span class="section-sub">nach Tagesverbrauch</span></div>';
+        foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
-            $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
-            $yearWidth = min(100, ((float)$source['year'] / $maxYear) * 100);
-            $power = $this->GetCurrentPowerW((int)$source['variableID']);
-            $html .= '<section class="source"><div class="device"><div class="name">'
-                . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8')
-                . '</div><div class="power">' . number_format($power, 1, ',', '.') . ' W</div></div><div class="rows">';
-            foreach ([
-                ['label'=>'heute','value'=>$source['today'],'width'=>$todayWidth,'class'=>'today'],
-                ['label'=>'gestern','value'=>$source['yesterday'],'width'=>$yesterdayWidth,'class'=>'yesterday'],
-                ['label'=>'Jahr','value'=>$source['year'],'width'=>$yearWidth,'class'=>'year']
-            ] as $row) {
-                $html .= '<div class="meter-row"><span class="period">' . $row['label'] . '</span><div class="track"><div class="fill ' . $row['class'] . '" style="width:' . number_format($row['width'], 2, '.', '') . '%"></div></div><span class="amount">' . $fmt($row['value']) . '</span></div>';
-            }
-            $html .= '</div></section>';
+            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div></div>';
+            $html .= '<div class="today-block"><span class="today-label">Heute</span><span class="today-value">' . $fmt($source['today']) . '</span></div>';
+            $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%"></div></div>';
+            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-label">GESTERN</div><div class="stat-value">' . $fmt($source['yesterday']) . '</div></div><div class="stat year"><div class="stat-label">DIESES JAHR</div><div class="stat-value">' . $fmt($source['year']) . '</div></div></div></section>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
