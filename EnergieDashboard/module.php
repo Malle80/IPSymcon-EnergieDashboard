@@ -320,18 +320,11 @@ class EnergieDashboard extends IPSModule
             $isMonth = in_array($key, ['month','previousMonth'], true);
             $consumptionMax = $isDay ? 15.0 : ($isMonth ? 500.0 : 4500.0);
             $solarMax = $isDay ? 4.0 : ($isMonth ? 80.0 : 800.0);
-            if ($isMonth) {
-                // Monatsverbrauch: niedriger Verbrauch grün, ab 300 kWh zunehmend rot.
-                $level = max(0.0, min(1.0, (float)$item[2] / 500.0));
-                $r = (int)round(55 + 180 * max(0.0, min(1.0, ($level - 0.6) / 0.4)));
-                $g = (int)round(205 - 150 * max(0.0, min(1.0, ($level - 0.6) / 0.4)));
-                $consumptionColor = sprintf('#%02x%02x%02x', $r, $g, 65);
-            } else {
-                $consumptionColor = $gaugeColor(max(0.0, $consumptionMax - (float)$item[2]), $consumptionMax, $consumptionMax);
-            }
-            $solarGreenAt = $isDay ? 3.0 : ($isMonth ? 80.0 : 400.0);
-            $solarColor = $gaugeColor((float)$item[3], $solarMax, $solarGreenAt);
-            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="gauge-ring" cx="50" cy="50" r="45"/><path d="M 5 50 A 45 45 0 0 1 95 50" fill="none" stroke="'.$consumptionColor.'" stroke-width="4" stroke-linecap="round"/><path d="M 95 50 A 45 45 0 0 1 5 50" fill="none" stroke="'.$solarColor.'" stroke-width="4" stroke-linecap="round"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
+            $consumptionRatio = max(0.0, min(1.0, (float)$item[2] / max(0.001, $consumptionMax)));
+            $solarRatio = max(0.0, min(1.0, (float)$item[3] / max(0.001, $solarMax)));
+            $consumptionDash = number_format($consumptionRatio * 100.0, 2, '.', '');
+            $solarDash = number_format($solarRatio * 100.0, 2, '.', '');
+            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cons'.$key.'" x1="5" y1="50" x2="95" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="solar'.$key.'" x1="95" y1="50" x2="5" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs><path class="gauge-ring" d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100"/><path class="gauge-ring" d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100"/><path d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100" fill="none" stroke="url(#cons'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$consumptionDash.' 100"/><path d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100" fill="none" stroke="url(#solar'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$solarDash.' 100"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
         }
         $html .= '</div>';
         $chartItems = $data['dailyTotal'];
