@@ -65,70 +65,78 @@ class EnergieDashboard extends IPSModule
     public function GetDashboardData(): array
     {
         $now = time();
-        $todayStart = strtotime('today', $now);
-        $yesterdayStart = $todayStart - 86400;
-        $monthStart = strtotime(date('Y-m-01 00:00:00', $now));
-        $previousMonthStart = strtotime('-1 month', $monthStart);
-        $yearStart = strtotime(date('Y-01-01 00:00:00', $now));
-        $previousYearStart = strtotime('-1 year', $yearStart);
-        $samples = json_decode($this->ReadAttributeString('Samples'), true) ?: [];
+        $today = strtotime('today', $now);
+        $yesterday = strtotime('-1 day', $today);
+        $month = strtotime(date('Y-m-01 00:00:00', $now));
+        $prevMonth = strtotime('-1 month', $month);
+        $year = strtotime(date('Y-01-01 00:00:00', $now));
+        $prevYear = strtotime('-1 year', $year);
         $rows = [];
         $daily = [];
         $monthly = [];
-
         for ($i = 29; $i >= 0; $i--) {
-            $start = strtotime('-' . $i . ' days', $todayStart);
-            $daily[date('Y-m-d', $start)] = 0.0;
+            $ts = strtotime('-' . $i . ' days', $today);
+            $daily[date('Y-m-d', $ts)] = 0.0;
         }
         for ($i = 11; $i >= 0; $i--) {
-            $start = strtotime('-' . $i . ' months', $monthStart);
-            $monthly[date('Y-m', $start)] = 0.0;
+            $ts = strtotime('-' . $i . ' months', $month);
+            $monthly[date('Y-m', $ts)] = 0.0;
         }
 
         foreach ($this->GetConfiguredSources() as $source) {
-            $history = $this->GetArchiveHistory($source['VariableID']);
-            if (count($history) < 2) $history = $samples[(string)$source['VariableID']] ?? [];
-            $row = [
-                'name' => $source['Name'],
-                'variableID' => $source['VariableID'],
-                'today' => $this->GetArchiveConsumption($source['VariableID'], $todayStart, $now, $history),
-                'yesterday' => $this->GetArchiveConsumption($source['VariableID'], $yesterdayStart, $todayStart, $history),
-                'month' => $this->GetArchiveConsumption($source['VariableID'], $monthStart, $now, $history),
-                'previousMonth' => $this->GetArchiveConsumption($source['VariableID'], $previousMonthStart, $monthStart, $history),
-                'year' => $this->GetArchiveConsumption($source['VariableID'], $yearStart, $now, $history),
-                'previousYear' => $this->GetArchiveConsumption($source['VariableID'], $previousYearStart, $yearStart, $history),
-                'total' => $this->GetLifetimeConsumption($history)
+            $id = (int)$source['VariableID'];
+            $todayValue = $this->GetCounterAggregate($id, 1, $today, $now);
+            $yesterdayValue = $this->GetCounterAggregate($id, 1, $yesterday, $today - 1);
+            $monthValue = $this->GetCounterAggregate($id, 1, $month, $now);
+            $prevMonthValue = $this->GetCounterAggregate($id, 1, $prevMonth, $month - 1);
+            $yearValue = $this->GetCounterAggregate($id, 1, $year, $now);
+            $prevYearValue = $this->GetCounterAggregate($id, 1, $prevYear, $year - 1);
+            $rows[] = [
+                'name'=>$source['Name'], 'variableID'=>$id,
+                'today'=>$todayValue, 'yesterday'=>$yesterdayValue,
+                'month'=>$monthValue, 'previousMonth'=>$prevMonthValue,
+                'year'=>$yearValue, 'previousYear'=>$prevYearValue, 'total'=>0.0
             ];
-            $rows[] = $row;
-
             foreach ($daily as $date => &$value) {
                 $start = strtotime($date . ' 00:00:00');
-                $value += $this->GetArchiveConsumption($source['VariableID'], $start, min($start + 86400, $now), $history);
+                $value += $this->GetCounterAggregate($id, 1, $start, min($start + 86400 - 1, $now));
             }
             unset($value);
-
             foreach ($monthly as $date => &$value) {
                 $start = strtotime($date . '-01 00:00:00');
-                $value += $this->GetArchiveConsumption($source['VariableID'], $start, min(strtotime('+1 month', $start), $now), $history);
+                $value += $this->GetCounterAggregate($id, 3, $start, min(strtotime('+1 month', $start) - 1, $now));
             }
             unset($value);
         }
-
         $sum = static fn(string $field): float => array_sum(array_column($rows, $field));
         return [
-            'generatedAt' => date(DATE_ATOM, $now),
-            'unit' => 'kWh',
-            'totals' => [
-                'today' => $sum('today'), 'yesterday' => $sum('yesterday'),
-                'month' => $sum('month'), 'previousMonth' => $sum('previousMonth'),
-                'year' => $sum('year'), 'previousYear' => $sum('previousYear')
+            'generatedAt'=>date(DATE_ATOM, $now), 'unit'=>'kWh',
+            'totals'=>[
+                'today'=>$sum('today'), 'yesterday'=>$sum('yesterday'),
+                'month'=>$sum('month'), 'previousMonth'=>$sum('previousMonth'),
+                'year'=>$sum('year'), 'previousYear'=>$sum('previousYear')
             ],
-            'sources' => $rows,
-            'daily' => array_map(static fn($k,$v) => ['date'=>$k,'value'=>round($v,3)], array_keys($daily), array_values($daily)),
-            'monthly' => array_map(static fn($k,$v) => ['month'=>$k,'value'=>round($v,3)], array_keys($monthly), array_values($monthly))
+            'sources'=>$rows,
+            'daily'=>array_map(static fn($k,$v)=>['date'=>$k,'value'=>round($v,3)],array_keys($daily),array_values($daily)),
+            'monthly'=>array_map(static fn($k,$v)=>['month'=>$k,'value'=>round($v,3)],array_keys($monthly),array_values($monthly))
         ];
     }
 
+    private function GetCounterAggregate(int $variableID, int $level, int $start, int $end): float
+    {
+        $archiveID = $this->ReadPropertyInteger('ArchiveID');
+        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID) || $end < $start) return 0.0;
+        if (AC_GetAggregationType($archiveID, $variableID) !== 1) {
+            $this->SendDebug('Aggregation', 'Variable ' . $variableID . ' ist nicht als Zähler konfiguriert.', 0);
+            return 0.0;
+        }
+        $entries = AC_GetAggregatedValues($archiveID, $variableID, $level, $start, $end, 0);
+        $sum = 0.0;
+        foreach ($entries as $entry) {
+            if (isset($entry['Avg']) && is_numeric($entry['Avg'])) $sum += (float)$entry['Avg'];
+        }
+        return round($sum, 3);
+    }
 
     private function UpdateHTMLVariable(): void
     {
