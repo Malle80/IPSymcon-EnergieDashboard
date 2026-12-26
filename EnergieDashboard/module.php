@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
-class EnergieDashboard extends IPSModule
+require_once __DIR__ . '/libs/WebHookModule.php';
+
+class EnergieDashboard extends WebHookModule
 {
     private const TIMER_INTERVAL = 60000;
+
+    public function __construct($InstanceID)
+    {
+        parent::__construct($InstanceID, 'edash' . $InstanceID);
+    }
 
     public function Create()
     {
@@ -29,7 +36,6 @@ class EnergieDashboard extends IPSModule
     {
         parent::ApplyChanges();
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
-        $this->RegisterLegacyHook();
 
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
@@ -68,32 +74,7 @@ class EnergieDashboard extends IPSModule
         $this->Collect();
     }
 
-    private function RegisterLegacyHook(): void
-    {
-        $webHookInstances = IPS_GetInstanceListByModuleID('{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}');
-        if (count($webHookInstances) === 0) {
-            $this->SendDebug('Webhook', 'WebHook Control nicht gefunden', 0);
-            return;
-        }
-        $webHookID = $webHookInstances[0];
-        $hookPath = '/hook/edash' . $this->InstanceID;
-        $hooks = json_decode(IPS_GetProperty($webHookID, 'Hooks'), true);
-        if (!is_array($hooks)) $hooks = [];
-        $found = false;
-        foreach ($hooks as &$hook) {
-            if (($hook['Hook'] ?? '') === $hookPath) {
-                $hook['TargetID'] = $this->InstanceID;
-                $found = true;
-                break;
-            }
-        }
-        unset($hook);
-        if (!$found) $hooks[] = ['Hook' => $hookPath, 'TargetID' => $this->InstanceID];
-        IPS_SetProperty($webHookID, 'Hooks', json_encode($hooks));
-        IPS_ApplyChanges($webHookID);
-    }
-
-    protected function ProcessHookData($JSONString)
+    protected function ProcessHookData(): void
     {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
