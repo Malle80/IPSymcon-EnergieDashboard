@@ -114,13 +114,6 @@
         }
       ]
     },
-    {
-      "type": "NumberSpinner",
-      "name": "RetentionDays",
-      "caption": "Aufbewahrungsdauer der Messwerte (Tage)",
-      "minimum": 90,
-      "maximum": 5000
-    }
   ],
   "actions": []
 }
