@@ -10,6 +10,7 @@ class EnergieDashboard extends IPSModule
     {
         parent::Create();
         $this->RegisterPropertyString('Sources', '[]');
+        $this->RegisterPropertyString('SortBy', 'today');
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
@@ -276,7 +277,9 @@ class EnergieDashboard extends IPSModule
     {
         $data = $this->GetDashboardData();
         $sources = $data['sources'];
-        usort($sources, static fn($a, $b) => $b['today'] <=> $a['today']);
+        $sortBy = $this->ReadPropertyString('SortBy');
+        if (!in_array($sortBy, ['today', 'yesterday', 'year'], true)) $sortBy = 'today';
+        usort($sources, static fn($a, $b) => (float)$b[$sortBy] <=> (float)$a[$sortBy]);
         $maxToday = max(0.001, ...array_column($sources, 'today'));
         $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
