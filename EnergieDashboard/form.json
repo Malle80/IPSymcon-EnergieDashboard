@@ -49,6 +49,25 @@
       "caption": "Jahresverbrauch vor 3 Jahren (kWh)"
     },
     {
+      "type": "Select",
+      "name": "SortBy",
+      "caption": "Einzelverbraucher sortieren nach",
+      "options": [
+        {
+          "caption": "Täglich (heute)",
+          "value": "today"
+        },
+        {
+          "caption": "Gestern",
+          "value": "yesterday"
+        },
+        {
+          "caption": "Jährlich",
+          "value": "year"
+        }
+      ]
+    },
+    {
       "type": "List",
       "name": "Sources",
       "caption": "Verbrauchsquellen",
