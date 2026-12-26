@@ -8,10 +8,14 @@ class EnergieDashboard extends WebHookModule
 {
     private const TIMER_INTERVAL = 60000;
 
+    public function __construct($InstanceID)
+    {
+        parent::__construct($InstanceID, 'edash-live-' . $InstanceID);
+    }
+
     public function Create()
     {
         parent::Create();
-        $this->RegisterMessage(0, IPS_KERNELMESSAGE);
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyString('SortBy', 'today');
         $this->RegisterPropertyInteger('ArchiveID', 0);
@@ -38,7 +42,6 @@ class EnergieDashboard extends WebHookModule
             $this->WriteAttributeString('LiveToken', bin2hex(random_bytes(24)));
         }
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
-        if (IPS_GetKernelRunlevel() === KR_READY) $this->RegisterLiveHook();
 
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
@@ -90,34 +93,11 @@ class EnergieDashboard extends WebHookModule
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
     {
-        if ($Message === IPS_KERNELMESSAGE && isset($Data[0]) && $Data[0] === KR_READY) {
-            $this->RegisterLiveHook();
-            return;
-        }
+        parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+        if ($Message === IPS_KERNELMESSAGE && isset($Data[0]) && $Data[0] === KR_READY) return;
         if ($Message === VM_UPDATE) $this->CollectSource((int)$SenderID);
     }
 
-    private function RegisterLiveHook(): void
-    {
-        $hookPath = '/hook/edash-live-' . $this->InstanceID;
-        $ids = IPS_GetInstanceListByModuleID('{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}');
-        if (!$ids) return;
-        $hookID = $ids[0];
-        $hooks = json_decode(IPS_GetProperty($hookID, 'Hooks'), true);
-        if (!is_array($hooks)) $hooks = [];
-        foreach ($hooks as $index => $hook) {
-            if (($hook['Hook'] ?? '') === $hookPath) {
-                if ((int)($hook['TargetID'] ?? 0) === $this->InstanceID) return;
-                $hooks[$index]['TargetID'] = $this->InstanceID;
-                IPS_SetProperty($hookID, 'Hooks', json_encode($hooks));
-                IPS_ApplyChanges($hookID);
-                return;
-            }
-        }
-        $hooks[] = ['Hook'=>$hookPath, 'TargetID'=>$this->InstanceID];
-        IPS_SetProperty($hookID, 'Hooks', json_encode($hooks));
-        IPS_ApplyChanges($hookID);
-    }
 
     protected function ProcessHookData($JSONString = '')
     {
