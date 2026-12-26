@@ -28,6 +28,7 @@ class EnergieDashboard extends IPSModule
     {
         parent::ApplyChanges();
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
+        $this->RegisterLegacyHook();
 
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
@@ -59,6 +60,44 @@ class EnergieDashboard extends IPSModule
             }
         }
         $this->Collect();
+    }
+
+    private function RegisterLegacyHook(): void
+    {
+        $webHookInstances = IPS_GetInstanceListByModuleID('{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}');
+        if (count($webHookInstances) === 0) {
+            $this->SendDebug('Webhook', 'WebHook Control nicht gefunden', 0);
+            return;
+        }
+        $webHookID = $webHookInstances[0];
+        $hookPath = '/hook/edash' . $this->InstanceID;
+        $hooks = json_decode(IPS_GetProperty($webHookID, 'Hooks'), true);
+        if (!is_array($hooks)) $hooks = [];
+        $found = false;
+        foreach ($hooks as &$hook) {
+            if (($hook['Hook'] ?? '') === $hookPath) {
+                $hook['TargetID'] = $this->InstanceID;
+                $found = true;
+                break;
+            }
+        }
+        unset($hook);
+        if (!$found) $hooks[] = ['Hook' => $hookPath, 'TargetID' => $this->InstanceID];
+        IPS_SetProperty($webHookID, 'Hooks', json_encode($hooks));
+        IPS_ApplyChanges($webHookID);
+    }
+
+    protected function ProcessHookData(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        try {
+            $date = isset($_GET['date']) ? (string)$_GET['date'] : date('Y-m-d');
+            echo json_encode($this->GetDayChartData($date), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
     }
 
     public function GetConfigurationForm()
@@ -377,7 +416,7 @@ class EnergieDashboard extends IPSModule
         $html .= '<div class="chart-card">'.$chart.'</div>';
         $dayChart = '<div class="day-nav"><button type="button" class="day-arrow" id="dayPrev">‹ Vortag</button><strong id="dayDate">'.date('d.m.Y').'</strong><button type="button" class="day-arrow" id="dayNext" disabled>Nächster Tag ›</button></div><div id="dayChartSvg"></div><div class="chart-label"><span style="color:#168de0">━</span> Verbrauch &nbsp; <span style="color:#f0c84b">┄</span> Durchschnitt (7 Tage) &nbsp; <span style="color:#55c878">━</span> Solarertrag</div>';
         $dayChart .= '<style>.day-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:2px 0 10px;color:#e8f0f7;font-size:13px}.day-nav strong{font-size:13px;white-space:nowrap}.day-arrow{border:1px solid #45627b;background:linear-gradient(180deg,#29445c,#1b3043);color:#fff;border-radius:8px;min-width:0;width:100%;height:34px;padding:0 8px;font-size:12px;font-weight:700;line-height:20px;cursor:pointer}.day-arrow:last-child{text-align:center}.day-arrow:disabled{opacity:.3}.day-chart-svg{touch-action:pan-y;user-select:none}</style>';
-        $dayChart .= '<script>(function(){const root=document.currentScript.parentElement,dateEl=root.querySelector("#dayDate"),svgEl=root.querySelector("#dayChartSvg"),prev=root.querySelector("#dayPrev"),next=root.querySelector("#dayNext");let selected=new Date();selected.setHours(0,0,0,0);const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());function draw(items){let max=.001;items.forEach(p=>max=Math.max(max,+p.value,+p.average,+p.solar));const L=22,R=548,T=18,B=148;function points(key){return items.map((p,i)=>{const x=L+i/23*(R-L),y=B-(+p[key]/max)*(B-T);return x.toFixed(1)+","+y.toFixed(1)}).join(" ")}const line=points("value"),avg=points("average"),solar=points("solar"),area=L+","+B+" "+line+" "+R+","+B;let s="<svg class=\"chart day-chart-svg\" viewBox=\"0 0 560 185\" role=\"img\" aria-label=\"Tagesverlauf\">";for(let h=0;h<=24;h+=2){const x=L+h/24*(R-L);s+="<line x1=\""+x+"\" y1=\""+T+"\" x2=\""+x+"\" y2=\""+B+"\" stroke=\"#718096\" stroke-dasharray=\"3 7\" opacity=\".55\"/>"}s+="<line x1=\""+L+"\" y1=\""+B+"\" x2=\""+R+"\" y2=\""+B+"\" stroke=\"#d4dbe3\" stroke-width=\"2\"/><polygon points=\""+area+"\" fill=\"#7436a8\" opacity=\".48\"/><polyline points=\""+line+"\" fill=\"none\" stroke=\"#168de0\" stroke-width=\"3\" stroke-linecap=\"round\"/><polyline points=\""+avg+"\" fill=\"none\" stroke=\"#f0c84b\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><polyline points=\""+solar+"\" fill=\"none\" stroke=\"#55c878\" stroke-width=\"2.5\"/>";[0,6,12,18,23].forEach(h=>{const x=L+h/23*(R-L);s+="<text x=\""+x+"\" y=\"174\" text-anchor=\""+(h===0?"start":h===23?"end":"middle")+"\" font-size=\"12\" fill=\"#aebdca\">"+(h===23?"24":pad(h))+"</text>"});svgEl.innerHTML=s+"</svg>"}async function load(){const d=iso(selected);dateEl.textContent=selected.toLocaleDateString("de-DE");next.disabled=d===iso(new Date());try{const url="api.php?instanceID="+encodeURIComponent("'.(int)$this->InstanceID.'")+"&date="+d;const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();draw(data.hourlyTotal||[])}catch(e){svgEl.innerHTML="<div style=\"color:#e8a0a0;padding:12px\">Tagesdaten konnten nicht geladen werden.</div>"}}function move(n){selected.setDate(selected.getDate()+n);if(selected>new Date(new Date().setHours(0,0,0,0)))selected=new Date();load()}prev.addEventListener("click",()=>move(-1));next.addEventListener("click",()=>move(1));let x0=0;root.addEventListener("touchstart",e=>{x0=e.changedTouches[0].screenX},{passive:true});root.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-x0;if(Math.abs(dx)>45)move(dx<0?-1:1)},{passive:true});load()})();</script>';
+        $dayChart .= '<script>(function(){const root=document.currentScript.parentElement,dateEl=root.querySelector("#dayDate"),svgEl=root.querySelector("#dayChartSvg"),prev=root.querySelector("#dayPrev"),next=root.querySelector("#dayNext");let selected=new Date();selected.setHours(0,0,0,0);const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());function draw(items){let max=.001;items.forEach(p=>max=Math.max(max,+p.value,+p.average,+p.solar));const L=22,R=548,T=18,B=148;function points(key){return items.map((p,i)=>{const x=L+i/23*(R-L),y=B-(+p[key]/max)*(B-T);return x.toFixed(1)+","+y.toFixed(1)}).join(" ")}const line=points("value"),avg=points("average"),solar=points("solar"),area=L+","+B+" "+line+" "+R+","+B;let s="<svg class=\"chart day-chart-svg\" viewBox=\"0 0 560 185\" role=\"img\" aria-label=\"Tagesverlauf\">";for(let h=0;h<=24;h+=2){const x=L+h/24*(R-L);s+="<line x1=\""+x+"\" y1=\""+T+"\" x2=\""+x+"\" y2=\""+B+"\" stroke=\"#718096\" stroke-dasharray=\"3 7\" opacity=\".55\"/>"}s+="<line x1=\""+L+"\" y1=\""+B+"\" x2=\""+R+"\" y2=\""+B+"\" stroke=\"#d4dbe3\" stroke-width=\"2\"/><polygon points=\""+area+"\" fill=\"#7436a8\" opacity=\".48\"/><polyline points=\""+line+"\" fill=\"none\" stroke=\"#168de0\" stroke-width=\"3\" stroke-linecap=\"round\"/><polyline points=\""+avg+"\" fill=\"none\" stroke=\"#f0c84b\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\"/><polyline points=\""+solar+"\" fill=\"none\" stroke=\"#55c878\" stroke-width=\"2.5\"/>";[0,6,12,18,23].forEach(h=>{const x=L+h/23*(R-L);s+="<text x=\""+x+"\" y=\"174\" text-anchor=\""+(h===0?"start":h===23?"end":"middle")+"\" font-size=\"12\" fill=\"#aebdca\">"+(h===23?"24":pad(h))+"</text>"});svgEl.innerHTML=s+"</svg>"}async function load(){const d=iso(selected);dateEl.textContent=selected.toLocaleDateString("de-DE");next.disabled=d===iso(new Date());try{const url="/hook/edash'.(int)$this->InstanceID.'?date="+d;const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();draw(data.hourlyTotal||[])}catch(e){svgEl.innerHTML="<div style=\"color:#e8a0a0;padding:12px\">Tagesdaten konnten nicht geladen werden.</div>"}}function move(n){selected.setDate(selected.getDate()+n);if(selected>new Date(new Date().setHours(0,0,0,0)))selected=new Date();load()}prev.addEventListener("click",()=>move(-1));next.addEventListener("click",()=>move(1));let x0=0;root.addEventListener("touchstart",e=>{x0=e.changedTouches[0].screenX},{passive:true});root.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-x0;if(Math.abs(dx)>45)move(dx<0?-1:1)},{passive:true});load()})();</script>';
         $html .= '<div class="chart-card"><div class="chart-title">Tagesverlauf</div>'.$dayChart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
