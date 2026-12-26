@@ -153,7 +153,7 @@ class EnergieDashboard extends IPSModule
             $dayStart = strtotime('-' . $i . ' days', $today);
             $dayEnd = min($dayStart + 86399, $now);
             $dailyTotal[] = [
-                'date'=>date('D', $dayStart),
+                'date'=>['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][(int)date('N', $dayStart) - 1],
                 'value'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $dayStart, $dayEnd) : 0.0,
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
