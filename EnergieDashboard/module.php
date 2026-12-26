@@ -326,10 +326,7 @@ class EnergieDashboard extends IPSModule
             ['yesterday','Gestern',$data['totals']['yesterday'],$data['solar']['yesterday']],
             ['month','aktueller Monat',$data['totals']['month'],$data['solar']['month']],
             ['previousMonth','letzter Monat',$data['totals']['previousMonth'],$data['solar']['previousMonth']],
-            ['year','Jahr '.$yearNow,$data['totals']['year'],$data['solar']['year']],
-            ['previousYear','Jahr '.($yearNow-1),$data['totals']['previousYear'],$data['solar']['previousYear']],
-            ['year2','Jahr '.($yearNow-2),$data['totals']['year2'],$data['solar']['year2']],
-            ['year3','Jahr '.($yearNow-3),$data['totals']['year3'],$data['solar']['year3']]
+
         ];
         $gaugeColor = static function(float $value, float $max, float $greenAt): string {
             $ratio = max(0.0, min(1.0, $value / max(0.001, $greenAt)));
@@ -356,6 +353,33 @@ class EnergieDashboard extends IPSModule
             $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cons'.$key.'" x1="5" y1="50" x2="95" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="solar'.$key.'" x1="95" y1="50" x2="5" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs><path class="gauge-ring" d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100"/><path class="gauge-ring" d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100"/><path d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100" fill="none" stroke="url(#cons'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$consumptionDash.' 100"/><path d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100" fill="none" stroke="url(#solar'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$solarDash.' 100"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
         }
         $html .= '</div>';
+        // Jahresvergleich: Verbrauch und Solarertrag der letzten vier Kalenderjahre.
+        $annualItems = [
+            ['year'=>$yearNow,'consumption'=>(float)$data['totals']['year'],'solar'=>(float)$data['solar']['year']],
+            ['year'=>$yearNow-1,'consumption'=>(float)$data['totals']['previousYear'],'solar'=>(float)$data['solar']['previousYear']],
+            ['year'=>$yearNow-2,'consumption'=>(float)$data['totals']['year2'],'solar'=>(float)$data['solar']['year2']],
+            ['year'=>$yearNow-3,'consumption'=>(float)$data['totals']['year3'],'solar'=>(float)$data['solar']['year3']]
+        ];
+        $annualMax = 1.0;
+        foreach ($annualItems as $annual) $annualMax = max($annualMax, $annual['consumption'], $annual['solar']);
+        $annualChart = '<svg class="chart" viewBox="0 0 560 220" role="img" aria-label="Jahresvergleich Verbrauch und Solarertrag">';
+        foreach ([0,1,2,3] as $grid) {
+            $gy = 166 - ($grid * 42);
+            $annualChart .= '<line x1="35" y1="'.$gy.'" x2="548" y2="'.$gy.'" stroke="#596879" stroke-dasharray="4 5"/>';
+        }
+        foreach ($annualItems as $i=>$annual) {
+            $center = 100 + ($i * 132);
+            $consH = 126 * ($annual['consumption'] / $annualMax);
+            $solarH = 126 * ($annual['solar'] / $annualMax);
+            $annualChart .= '<rect x="'.($center-31).'" y="'.(166-$consH).'" width="27" height="'.$consH.'" rx="4" fill="#2499e8"/>';
+            $annualChart .= '<rect x="'.($center+4).'" y="'.(166-$solarH).'" width="27" height="'.$solarH.'" rx="4" fill="#43c98a"/>';
+            $annualChart .= '<text x="'.$center.'" y="190" text-anchor="middle" class="chart-label">'.$annual['year'].'</text>';
+            $annualChart .= '<text x="'.($center-18).'" y="'.max(18,158-$consH).'" text-anchor="middle" font-size="11" fill="#dce8f3">'.number_format($annual['consumption'],0,',','.').'</text>';
+            $annualChart .= '<text x="'.($center+17).'" y="'.max(18,158-$solarH).'" text-anchor="middle" font-size="11" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').'</text>';
+        }
+        $annualChart .= '</svg>';
+        $html .= '<div class="chart-title">Jahresvergleich – letzte 4 Jahre</div>';
+        $html .= '<div class="chart-card">'.$annualChart.'<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2499e8">■</span> Verbrauch</span><span><span style="color:#43c98a">■</span> Solarertrag</span></div></div>';
         $chartItems = $data['dailyTotal'];
         $maxChart = 1.0;
         foreach ($chartItems as $point) $maxChart = max($maxChart, (float)$point['value'] + (float)$point['solar']);
