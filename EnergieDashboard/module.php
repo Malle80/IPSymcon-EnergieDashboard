@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-class EnergieDashboard extends IPSModule
+class EnergieDashboard extends WebHookModule
 {
     private const TIMER_INTERVAL = 60000;
 
