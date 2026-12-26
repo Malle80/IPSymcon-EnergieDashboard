@@ -178,6 +178,7 @@ class EnergieDashboard extends IPSModule
             $prevYearValue = $this->GetCounterAggregate($id, 1, $prevYear, $year - 1);
             $rows[] = [
                 'name'=>$source['Name'], 'variableID'=>$id,
+                'powerVariableID'=>(int)($source['PowerVariableID'] ?? 0),
                 'currentPowerW'=>$this->GetConfiguredPowerW($source),
                 'today'=>$todayValue, 'yesterday'=>$yesterdayValue,
                 'month'=>$monthValue, 'previousMonth'=>$prevMonthValue,
@@ -537,7 +538,7 @@ class EnergieDashboard extends IPSModule
             elseif (strpos($name, 'trock') !== false) $deviceIcon = '◫';
             elseif (strpos($name, 'auto') !== false) $deviceIcon = '▰';
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
-            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value" data-power-id="' . (int)($source['PowerVariableID'] ?? 0) . '">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
+            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value" data-power-id="' . (int)($source['powerVariableID'] ?? 0) . '">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayColor . ' !important"></div></div>';
             $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yearWidth, 2, '.', '') . '%;background:' . $yearColor . ' !important"></div></div></div></div></section>';
         }
