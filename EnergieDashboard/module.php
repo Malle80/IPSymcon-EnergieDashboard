@@ -351,6 +351,8 @@ class EnergieDashboard extends IPSModule
         .yesterday .stat-value,.year .stat-value{color:#8be99b}
         .stat-bar{height:5px;background:#405165;border-radius:8px;overflow:hidden;margin-top:4px}
         .stat-bar-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#43d65e,#7bea79)}
+        .year .stat-bar{height:5px;background:#405165;border-radius:8px;overflow:hidden;margin-top:4px}
+        .year .stat-bar-fill{height:100%;border-radius:10px}
         .updated{font-size:9px;color:#71869a;text-align:right;padding:5px 2px 1px}
         @media(max-width:390px){.ed{padding:6px 5px}.head{margin-bottom:14px}.heading{font-size:18px}.sub{font-size:11px}.summary{gap:5px;margin-bottom:8px}.summary-card{padding:7px 5px;border-radius:10px}.summary-top{font-size:10px;gap:4px;margin-bottom:6px}.summary-icon{font-size:15px}.summary-value{font-size:clamp(12px,3.3vw,17px)}.section-title{font-size:16px;gap:6px;margin-bottom:10px}.section-sub{font-size:10px}.device-card{padding:6px 7px;border-radius:10px;margin-bottom:5px}.device-head{gap:5px;margin-bottom:4px}.rank{width:22px;height:22px;flex-basis:22px;font-size:11px}.device-icon{font-size:17px;width:20px;flex-basis:20px}.device-name{font-size:12px}.today-value{font-size:11px}.power-value{font-size:10px}.bar{height:5px;margin-bottom:4px}.stats{gap:5px}.stat{padding:5px 6px;border-radius:7px}.stat-label{font-size:9px}.stat-value{font-size:11px}.stat-bar{height:4px;margin-top:4px}}
         </style><div class="ed"><div class="overview-grid">';
@@ -477,6 +479,16 @@ class EnergieDashboard extends IPSModule
             $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / 2.0 * 100));
             $todayColor = $barColor($source['today']);
             $yesterdayColor = $barColor($source['yesterday']);
+            $yearValue = (float)$source['year'];
+            $yearWidth = min(100, max(0, $yearValue / 400.0 * 100));
+            if ($yearValue >= 300) {
+                $yearColor = '#ef4444';
+            } elseif ($yearValue >= 200) {
+                $yearColor = '#eacc25';
+            } else {
+                $yearHue = 120 - (min(200.0, max(0.0, $yearValue)) / 200.0 * 60.0);
+                $yearColor = 'hsl(' . number_format($yearHue, 0, '.', '') . ',80%,52%)';
+            }
             $name = mb_strtolower($source['name']);
             $deviceIcon = '⚡';
             if (strpos($name, 'tv') !== false || strpos($name, 'fernseher') !== false) $deviceIcon = '▣';
@@ -487,7 +499,7 @@ class EnergieDashboard extends IPSModule
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
             $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayColor . ' !important"></div></div>';
-            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div></div></div></section>';
+            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yearWidth, 2, '.', '') . '%;background:' . $yearColor . ' !important"></div></div></div></div></section>';
         }
         if (!empty($data['waterYears'])) {
             $waterMax = 1.0;
