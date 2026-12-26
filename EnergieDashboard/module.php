@@ -545,19 +545,8 @@ class EnergieDashboard extends IPSModule
 
     private function CollectSource(int $variableID, ?int $timestamp = null): void
     {
-        if (!IPS_VariableExists($variableID)) return;
-        $value = GetValue($variableID);
-        if (!is_numeric($value)) return;
-
-        $samples = json_decode($this->ReadAttributeString('Samples'), true) ?: [];
-        $key = (string)$variableID;
-        $samples[$key] = $samples[$key] ?? [];
-        $timestamp = $timestamp ?? time();
-        $last = end($samples[$key]);
-
-        if ($last && $timestamp <= (int)$last['t']) return;
-        $samples[$key][] = ['t'=>$timestamp, 'v'=>(float)$value];
-        $this->WriteAttributeString('Samples', json_encode($samples, JSON_PRESERVE_ZERO_FRACTION));
+        // Messwerte werden direkt aus dem IP-Symcon-Archiv gelesen.
+        // Keine zusätzliche JSON-Historie im Instanzattribut aufbauen.
     }
 
     private function GetConsumption(array $history, int $start, int $end): float
@@ -601,17 +590,9 @@ class EnergieDashboard extends IPSModule
 
     private function PruneSamples(int $now): void
     {
-        $cutoff = $now - max(90, $this->ReadPropertyInteger('RetentionDays')) * 86400;
-        $samples = json_decode($this->ReadAttributeString('Samples'), true) ?: [];
-        foreach ($samples as &$history) {
-            $anchor = null;
-            foreach ($history as $index => $sample) {
-                if ((int)$sample['t'] <= $cutoff) $anchor = $index; else break;
-            }
-            if ($anchor !== null && $anchor > 0) $history = array_slice($history, $anchor);
-        }
-        unset($history);
-        $this->WriteAttributeString('Samples', json_encode($samples, JSON_PRESERVE_ZERO_FRACTION));
+        // Alte, möglicherweise sehr große JSON-Historie sicher verwerfen.
+        // Die Dashboard-Auswertung verwendet das IP-Symcon-Archiv.
+        $this->WriteAttributeString('Samples', '{}');
     }
 
     private function GetConfiguredSources(): array
