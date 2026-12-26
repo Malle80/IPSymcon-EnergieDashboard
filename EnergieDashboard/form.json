@@ -25,6 +25,11 @@
     },
     {
       "type": "SelectVariable",
+      "name": "WaterVariableID",
+      "caption": "Wasserverbrauch – Zählerstandsvariable (m³)"
+    },
+    {
+      "type": "SelectVariable",
       "name": "SolarEnergyVariableID",
       "caption": "Solarertrag – Zählerstandsvariable (kWh)"
     },
