@@ -20,6 +20,11 @@
     },
     {
       "type": "SelectVariable",
+      "name": "SevenDayConsumptionVariableID",
+      "caption": "Verbrauch letzte 7 Tage – Zählerstandsvariable (kWh)"
+    },
+    {
+      "type": "SelectVariable",
       "name": "SolarEnergyVariableID",
       "caption": "Solarertrag – Zählerstandsvariable (kWh)"
     },
@@ -47,25 +52,6 @@
       "type": "SelectVariable",
       "name": "AnnualVariablePrevious3ID",
       "caption": "Jahresverbrauch vor 3 Jahren (kWh)"
-    },
-    {
-      "type": "Select",
-      "name": "SortBy",
-      "caption": "Einzelverbraucher sortieren nach",
-      "options": [
-        {
-          "caption": "Täglich (heute)",
-          "value": "today"
-        },
-        {
-          "caption": "Gestern",
-          "value": "yesterday"
-        },
-        {
-          "caption": "Jährlich",
-          "value": "year"
-        }
-      ]
     },
     {
       "type": "List",
@@ -101,6 +87,25 @@
             "type": "SelectVariable"
           },
           "add": 0
+        }
+      ]
+    },
+    {
+      "type": "Select",
+      "name": "SortBy",
+      "caption": "Einzelverbraucher sortieren nach",
+      "options": [
+        {
+          "caption": "Täglich (heute)",
+          "value": "today"
+        },
+        {
+          "caption": "Gestern",
+          "value": "yesterday"
+        },
+        {
+          "caption": "Jährlich",
+          "value": "year"
         }
       ]
     },
