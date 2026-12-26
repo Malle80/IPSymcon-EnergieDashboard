@@ -10,7 +10,7 @@ class WebHookModule extends IPSModule
 {
     private string $hook = '';
 
-    public function __construct($InstanceID, string $hook)
+    public function __construct($InstanceID, string $hook = '')
     {
         parent::__construct($InstanceID);
         $this->hook = $hook;
@@ -25,7 +25,7 @@ class WebHookModule extends IPSModule
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
     {
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
-        if ($Message == IPS_KERNELMESSAGE && $Data[0] == KR_READY) {
+        if ($Message == IPS_KERNELMESSAGE && $Data[0] == KR_READY && $this->hook !== '') {
             $this->RegisterLegacyHook('/hook/' . $this->hook);
         }
     }
@@ -33,7 +33,7 @@ class WebHookModule extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
-        if (IPS_GetKernelRunlevel() == KR_READY) {
+        if (IPS_GetKernelRunlevel() == KR_READY && $this->hook !== '') {
             $this->RegisterLegacyHook('/hook/' . $this->hook);
         }
     }
