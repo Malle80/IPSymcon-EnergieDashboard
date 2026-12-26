@@ -94,7 +94,7 @@ class EnergieDashboard extends WebHookModule
     }
 
 
-    protected function ProcessHookData($JSONString = '')
+    protected function ProcessHookData()
     {
         // IPSView renders HTMLBox content from a data: origin (origin "null").
         // JSONP via a script element avoids fetch/XHR CORS restrictions.
