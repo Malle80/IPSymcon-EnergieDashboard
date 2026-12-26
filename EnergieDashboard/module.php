@@ -14,6 +14,7 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
+        $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
         $this->RegisterPropertyInteger('CurrentPowerVariableID', 0);
         $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
         $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
@@ -148,6 +149,7 @@ class EnergieDashboard extends IPSModule
             unset($value);
         }
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
+        $sevenDayConsumptionID = $this->ReadPropertyInteger('SevenDayConsumptionVariableID');
         $solarEnergyID = $this->ReadPropertyInteger('SolarEnergyVariableID');
         $dailyTotal = [];
         for ($i = 6; $i >= 0; $i--) {
@@ -155,7 +157,7 @@ class EnergieDashboard extends IPSModule
             $dayEnd = min($dayStart + 86399, $now);
             $dailyTotal[] = [
                 'date'=>['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][(int)date('N', $dayStart) - 1],
-                'value'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $dayStart, $dayEnd) : 0.0,
+                'value'=>$sevenDayConsumptionID > 0 ? $this->GetCounterAggregate($sevenDayConsumptionID, 1, $dayStart, $dayEnd) : 0.0,
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
