@@ -18,6 +18,7 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyInteger('CurrentPowerVariableID', 0);
         $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
         $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
+        $this->RegisterPropertyInteger('WaterVariableID', 0);
         $this->RegisterPropertyInteger('AnnualVariableCurrentID', 0);
         $this->RegisterPropertyInteger('AnnualVariablePrevious1ID', 0);
         $this->RegisterPropertyInteger('AnnualVariablePrevious2ID', 0);
@@ -47,6 +48,11 @@ class EnergieDashboard extends IPSModule
         if ($currentPowerID > 0 && IPS_VariableExists($currentPowerID)) {
             $this->RegisterMessage($currentPowerID, VM_UPDATE);
             $this->RegisterReference($currentPowerID);
+        }
+        $waterID = $this->ReadPropertyInteger('WaterVariableID');
+        if ($waterID > 0 && IPS_VariableExists($waterID)) {
+            $this->RegisterMessage($waterID, VM_UPDATE);
+            $this->RegisterReference($waterID);
         }
         foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID')] as $solarID) {
             if ($solarID > 0 && IPS_VariableExists($solarID)) {
@@ -148,6 +154,15 @@ class EnergieDashboard extends IPSModule
             }
             unset($value);
         }
+        $waterID = $this->ReadPropertyInteger('WaterVariableID');
+        $waterYears = [];
+        if ($waterID > 0 && IPS_VariableExists($waterID)) {
+            for ($offset = 0; $offset < 5; $offset++) {
+                $start = strtotime('-' . $offset . ' years', $year);
+                $end = $offset === 0 ? $now : strtotime('-' . ($offset - 1) . ' years', $year) - 1;
+                $waterYears[] = ['year'=>(int)date('Y', $start), 'value'=>$this->GetCounterAggregate($waterID, 1, $start, $end)];
+            }
+        }
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         $sevenDayConsumptionID = $this->ReadPropertyInteger('SevenDayConsumptionVariableID');
         $solarEnergyID = $this->ReadPropertyInteger('SolarEnergyVariableID');
@@ -241,6 +256,7 @@ class EnergieDashboard extends IPSModule
                 'year2'=>$totals['year2'], 'year3'=>$totals['year3']
             ],
             'solar'=>$solar,
+            'waterYears'=>$waterYears,
             'dailyTotal'=>$dailyTotal,
             'hourlyTotal'=>$hourlyTotal,
             'sources'=>$rows,
@@ -395,6 +411,22 @@ class EnergieDashboard extends IPSModule
         $annualChart .= '</svg>';
         $html .= '<div class="chart-title">Jahresvergleich – letzte 4 Jahre</div>';
         $html .= '<div class="chart-card">'.$annualChart.'<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2499e8">■</span> Verbrauch</span><span><span style="color:#43c98a">■</span> Solarertrag</span></div></div>';
+        if (!empty($data['waterYears'])) {
+            $waterMax = 1.0;
+            foreach ($data['waterYears'] as $waterYear) $waterMax = max($waterMax, (float)$waterYear['value']);
+            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre">';
+            foreach ($data['waterYears'] as $i=>$waterYear) {
+                $y = 42 + ($i * 65);
+                $barW = 365 * ((float)$waterYear['value'] / $waterMax);
+                $waterChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.(int)$waterYear['year'].'</text>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="365" height="22" rx="7" fill="#26394a"/>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="#25b8c8"/>';
+                $waterChart .= '<text x="475" y="'.($y+3).'" text-anchor="start" font-size="27" font-weight="700" fill="#9beaf0">'.number_format((float)$waterYear['value'],2,',','.').' m³</text>';
+            }
+            $waterChart .= '</svg>';
+            $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch – letzte 5 Jahre</div>';
+            $html .= '<div class="chart-card">'.$waterChart.'</div>';
+        }
         $chartItems = $data['dailyTotal'];
         $maxChart = 1.0;
         foreach ($chartItems as $point) $maxChart = max($maxChart, (float)$point['value'] + (float)$point['solar']);
