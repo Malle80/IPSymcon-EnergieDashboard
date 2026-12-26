@@ -406,8 +406,10 @@ class EnergieDashboard extends IPSModule
             $solarY = $consumptionY - $solarH;
             $chart .= '<rect x="'.$x.'" y="'.round($consumptionY,1).'" width="43" height="'.max(0.5,round($consumptionH,1)).'" rx="2" fill="#1764b2" stroke="#39a9ff" stroke-width="1.5"/>';
             if ($solarH > 0) $chart .= '<rect x="'.$x.'" y="'.round($solarY,1).'" width="43" height="'.max(1,round($solarH,1)).'" rx="2" fill="#d9ca22" stroke="#fff06a" stroke-width="1"/>';
-            $labelY = max(20, $solarY - 8);
-            $chart .= '<text x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="900" fill="#ffffff" stroke="#17212d" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
+            $labelY = max(20, $solarY - 24);
+            $chart .= '<text x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="900" fill="#63baff" stroke="#17212d" stroke-width="3" paint-order="stroke" stroke-linejoin="round">V '.number_format((float)$point['value'],1,',','.').'</text>';
+            $chart .= '<text x="'.($x+21).'" y="'.round($labelY+18,1).'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="900" fill="#78e0a9" stroke="#17212d" stroke-width="3" paint-order="stroke" stroke-linejoin="round">S '.number_format((float)$point['solar'],1,',','.').'</text>';
+            $chart .= '<text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
         }
         $chart .= '</svg>';
         $html .= '<div class="chart-title" style="margin-top:10px">Tagesverlauf – letzte 7 Tage</div>';
