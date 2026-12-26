@@ -377,18 +377,18 @@ class EnergieDashboard extends IPSModule
         ];
         $annualMax = 1.0;
         foreach ($annualItems as $annual) $annualMax = max($annualMax, $annual['consumption'], $annual['solar']);
-        $annualChart = '<svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
+        $annualChart = '<svg class="chart" viewBox="0 0 700 280" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
         foreach ($annualItems as $i=>$annual) {
-            $y = 24 + ($i * 56);
-            $consW = 350 * ($annual['consumption'] / $annualMax);
-            $solarW = 350 * ($annual['solar'] / $annualMax);
-            $annualChart .= '<text x="8" y="'.($y+4).'" class="chart-label" font-weight="700">'.$annual['year'].'</text>';
-            $annualChart .= '<rect x="76" y="'.($y-12).'" width="350" height="13" rx="5" fill="#26394a"/>';
-            $annualChart .= '<rect x="76" y="'.($y-12).'" width="'.max(1,round($consW,1)).'" height="13" rx="5" fill="#2499e8"/>';
-            $annualChart .= '<text x="'.min(535,84+$consW).'" y="'.($y-2).'" font-size="11" fill="#dce8f3">'.number_format($annual['consumption'],0,',','.').' kWh</text>';
-            $annualChart .= '<rect x="76" y="'.($y+7).'" width="350" height="9" rx="4" fill="#26394a"/>';
-            $annualChart .= '<rect x="76" y="'.($y+7).'" width="'.max(1,round($solarW,1)).'" height="9" rx="4" fill="#43c98a"/>';
-            $annualChart .= '<text x="'.min(535,84+$solarW).'" y="'.($y+16).'" font-size="10" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
+            $y = 30 + ($i * 61);
+            $consW = 390 * ($annual['consumption'] / $annualMax);
+            $solarW = 390 * ($annual['solar'] / $annualMax);
+            $annualChart .= '<text x="8" y="'.($y+5).'" font-size="18" font-weight="700" fill="#e5edf5">'.$annual['year'].'</text>';
+            $annualChart .= '<rect x="82" y="'.($y-15).'" width="390" height="16" rx="6" fill="#26394a"/>';
+            $annualChart .= '<rect x="82" y="'.($y-15).'" width="'.max(1,round($consW,1)).'" height="16" rx="6" fill="#2499e8"/>';
+            $annualChart .= '<text x="490" y="'.($y-1).'" text-anchor="start" font-size="20" font-weight="700" fill="#ffffff">'.number_format($annual['consumption'],0,',','.').' kWh</text>';
+            $annualChart .= '<rect x="82" y="'.($y+7).'" width="390" height="12" rx="5" fill="#26394a"/>';
+            $annualChart .= '<rect x="82" y="'.($y+7).'" width="'.max(1,round($solarW,1)).'" height="12" rx="5" fill="#43c98a"/>';
+            $annualChart .= '<text x="490" y="'.($y+19).'" text-anchor="start" font-size="17" font-weight="700" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
         }
         $annualChart .= '</svg>';
         $html .= '<div class="chart-title">Jahresvergleich – letzte 4 Jahre</div>';
