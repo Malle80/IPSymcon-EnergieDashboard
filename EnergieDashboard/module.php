@@ -409,24 +409,8 @@ class EnergieDashboard extends IPSModule
             $annualChart .= '<text x="475" y="'.($y+24).'" text-anchor="start" font-size="25" font-weight="700" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
         }
         $annualChart .= '</svg>';
-        $html .= '<div class="chart-title">Jahresvergleich – letzte 4 Jahre</div>';
+        $html .= '<div class="chart-title">Jahresvergleich</div>';
         $html .= '<div class="chart-card">'.$annualChart.'<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2499e8">■</span> Verbrauch</span><span><span style="color:#43c98a">■</span> Solarertrag</span></div></div>';
-        if (!empty($data['waterYears'])) {
-            $waterMax = 1.0;
-            foreach ($data['waterYears'] as $waterYear) $waterMax = max($waterMax, (float)$waterYear['value']);
-            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre">';
-            foreach ($data['waterYears'] as $i=>$waterYear) {
-                $y = 42 + ($i * 65);
-                $barW = 365 * ((float)$waterYear['value'] / $waterMax);
-                $waterChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.(int)$waterYear['year'].'</text>';
-                $waterChart .= '<rect x="92" y="'.($y-15).'" width="365" height="22" rx="7" fill="#26394a"/>';
-                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="#25b8c8"/>';
-                $waterChart .= '<text x="475" y="'.($y+3).'" text-anchor="start" font-size="27" font-weight="700" fill="#9beaf0">'.number_format((float)$waterYear['value'],2,',','.').' m³</text>';
-            }
-            $waterChart .= '</svg>';
-            $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch – letzte 5 Jahre</div>';
-            $html .= '<div class="chart-card">'.$waterChart.'</div>';
-        }
         $chartItems = $data['dailyTotal'];
         $maxChart = 1.0;
         foreach ($chartItems as $point) $maxChart = max($maxChart, (float)$point['value'] + (float)$point['solar']);
@@ -504,6 +488,22 @@ class EnergieDashboard extends IPSModule
             $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayColor . ' !important"></div></div>';
             $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div></div></div></section>';
+        }
+        if (!empty($data['waterYears'])) {
+            $waterMax = 1.0;
+            foreach ($data['waterYears'] as $waterYear) $waterMax = max($waterMax, (float)$waterYear['value']);
+            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre">';
+            foreach ($data['waterYears'] as $i=>$waterYear) {
+                $y = 42 + ($i * 65);
+                $barW = 365 * ((float)$waterYear['value'] / $waterMax);
+                $waterChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.(int)$waterYear['year'].'</text>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="365" height="22" rx="7" fill="#26394a"/>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="#25b8c8"/>';
+                $waterChart .= '<text x="475" y="'.($y+3).'" text-anchor="start" font-size="27" font-weight="700" fill="#9beaf0">'.number_format((float)$waterYear['value'],2,',','.').' m³</text>';
+            }
+            $waterChart .= '</svg>';
+            $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch</div>';
+            $html .= '<div class="chart-card">'.$waterChart.'</div>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
