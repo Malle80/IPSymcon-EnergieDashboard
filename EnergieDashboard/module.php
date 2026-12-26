@@ -11,7 +11,6 @@ class EnergieDashboard extends IPSModule
         parent::Create();
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyString('SortBy', 'today');
-        $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
@@ -564,7 +563,7 @@ class EnergieDashboard extends IPSModule
     {
         $archiveID = $this->ReadPropertyInteger('ArchiveID');
         if ($archiveID <= 0 || !IPS_InstanceExists($archiveID)) return [];
-        $start = time() - max(90, $this->ReadPropertyInteger('RetentionDays')) * 86400;
+        $start = time() - (800 * 86400);
         $values = AC_GetLoggedValues($archiveID, $variableID, $start, time(), 0);
         if (!is_array($values)) return [];
         $history = [];
