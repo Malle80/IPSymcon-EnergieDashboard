@@ -58,7 +58,7 @@ class WebHookModule extends IPSModule
         IPS_ApplyChanges($ids[0]);
     }
 
-    protected function ProcessHookData(): void
+    protected function ProcessHookData($JSONString = '')
     {
     }
 }
