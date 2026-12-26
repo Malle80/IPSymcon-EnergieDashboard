@@ -551,9 +551,12 @@ class EnergieDashboard extends WebHookModule
             $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch</div>';
             $html .= '<div class="chart-card">'.$waterChart.'</div>';
         }
-        $liveHook = '/hook/edash-live-' . $this->InstanceID;
+        // IPSView/HTMLBox can render this document from a data: URL.
+        // Therefore do not construct an absolute URL from window.location.href.
+        // A relative hook path is resolved by the Symcon visualization context.
+        $liveHook = 'hook/edash-live-' . $this->InstanceID;
         $liveToken = $this->ReadAttributeString('LiveToken');
-        $html .= '<script>(function(){const url=new URL(' . json_encode($liveHook) . ',window.location.href);const token=' . json_encode($liveToken) . ';async function updateLivePower(){try{url.searchParams.set("token",token);url.searchParams.set("t",Date.now());const response=await fetch(url.toString(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
+        $html .= '<script>(function(){const hook=' . json_encode($liveHook) . ';const token=' . json_encode($liveToken) . ';async function updateLivePower(){try{const separator=hook.indexOf("?")===-1?"?":"&";const response=await fetch(hook+separator+"token="+encodeURIComponent(token)+"&t="+Date.now(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){console.warn("EnergieDashboard Live-Update fehlgeschlagen:",e);}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
     }
