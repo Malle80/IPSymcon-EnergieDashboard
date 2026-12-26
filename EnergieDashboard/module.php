@@ -409,9 +409,16 @@ class EnergieDashboard extends IPSModule
         $dayChart .= '</svg>';
         $html .= '<div class="chart-title" style="margin-top:12px">Tagesverlauf – heute</div>';
         $html .= '<div class="chart-card">'.$dayChart.'<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2196e8">━</span> Verbrauch</span><span><span style="color:#e6c84a">┄</span> Durchschnitt (365 Tage)</span><span><span style="color:#54c58b">━</span> Solarertrag</span></div></div>';
+        // 0 kWh = Grün, ab 2 kWh = Rot; dazwischen fließender Farbverlauf.
+        $barGradient = static function ($value): string {
+            $hue = max(0, 120 - (min(2.0, max(0.0, (float)$value) / 2.0) * 120));
+            return 'linear-gradient(90deg,#43d65e,hsl(' . number_format($hue, 0, '.', '') . ',80%,52%))';
+        };
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
+            $todayGradient = $barGradient($source['today']);
+            $yesterdayGradient = $barGradient($source['yesterday']);
             $name = mb_strtolower($source['name']);
             $deviceIcon = '⚡';
             if (strpos($name, 'tv') !== false || strpos($name, 'fernseher') !== false) $deviceIcon = '▣';
@@ -421,8 +428,8 @@ class EnergieDashboard extends IPSModule
             elseif (strpos($name, 'auto') !== false) $deviceIcon = '▰';
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
             $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
-            $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%"></div></div>';
-            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div></div></div></section>';
+            $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayGradient . '"></div></div>';
+            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayGradient . '"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div></div></div></section>';
         }
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
