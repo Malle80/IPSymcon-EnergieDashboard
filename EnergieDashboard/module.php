@@ -275,18 +275,24 @@ class EnergieDashboard extends IPSModule
 
     public function GetDayChartData(string $date): array
     {
-        $dayStart = strtotime($date . ' 00:00:00');
-        if ($dayStart === false || date('Y-m-d', $dayStart) !== $date || $dayStart > strtotime('today')) {
-            throw new InvalidArgumentException('Ungültiges Tagesdatum');
+        // Erwartet ausschließlich ISO-Datum YYYY-MM-DD aus der Tagesnavigation.
+        if (!preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $date, $parts)
+            || !checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1])) {
+            throw new InvalidArgumentException('Ungültiges Datumsformat: ' . $date);
         }
+        $dayStart = mktime(0, 0, 0, (int)$parts[2], (int)$parts[3], (int)$parts[1]);
+        $todayStart = mktime(0, 0, 0);
+        if ($dayStart > $todayStart) {
+            throw new InvalidArgumentException('Das gewählte Datum liegt in der Zukunft.');
+        }
+
         $now = time();
-        $dayEnd = min($dayStart + 86399, $now);
         $powerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
         $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $items = [];
         for ($hour = 0; $hour < 24; $hour++) {
             $start = $dayStart + $hour * 3600;
-            $end = min($start + 3599, $dayEnd);
+            $end = min($start + 3599, $now);
             $value = ($start > $now || $powerID <= 0) ? 0.0 : $this->GetPowerAverageAggregate($powerID, $start, $end);
             $solar = ($start > $now || $solarPowerID <= 0) ? 0.0 : $this->GetPowerAverageAggregate($solarPowerID, $start, $end);
             $average = 0.0;
@@ -305,17 +311,29 @@ class EnergieDashboard extends IPSModule
     private function GetPowerAverageAggregate(int $variableID, int $start, int $end): float
     {
         $archiveID = $this->ReadPropertyInteger('ArchiveID');
-        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID) || $end < $start) return 0.0;
-        $entries = AC_GetAggregatedValues($archiveID, $variableID, 0, $start, $end, 0);
-        $sum = 0.0;
-        $count = 0;
-        foreach ($entries as $entry) {
-            if (isset($entry['Avg']) && is_numeric($entry['Avg'])) {
-                $sum += (float)$entry['Avg'];
-                $count++;
+        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID) || !IPS_VariableExists($variableID) || $end < $start) {
+            return 0.0;
+        }
+
+        // Rohdaten eines einzelnen Stundenfensters lesen und zeitgewichtet mitteln.
+        // So umgehen wir die fehleranfällige Aggregatabfrage für diese Leistungskurven.
+        $records = AC_GetLoggedValues($archiveID, $variableID, $start, $end + 1, 0);
+        $weightedSum = 0.0;
+        $weightedSeconds = 0;
+        foreach ($records as $record) {
+            if (!isset($record['TimeStamp'], $record['Value']) || !is_numeric($record['Value'])) {
+                continue;
+            }
+            $recordStart = (int)$record['TimeStamp'];
+            $duration = max(1, (int)($record['Duration'] ?? 1));
+            $recordEnd = $recordStart + $duration;
+            $overlap = max(0, min($recordEnd, $end + 1) - max($recordStart, $start));
+            if ($overlap > 0) {
+                $weightedSum += (float)$record['Value'] * $overlap;
+                $weightedSeconds += $overlap;
             }
         }
-        return $count > 0 ? round($sum / $count, 1) : 0.0;
+        return $weightedSeconds > 0 ? round($weightedSum / $weightedSeconds, 1) : 0.0;
     }
 
     private function GetCounterAggregate(int $variableID, int $level, int $start, int $end): float
