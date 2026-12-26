@@ -18,10 +18,10 @@ class WebHookModule extends IPSModule
 {
     private string $hook = '';
 
-    public function __construct($InstanceID, string $hook)
+    public function __construct($InstanceID)
     {
         parent::__construct($InstanceID);
-        $this->hook = $hook;
+        $this->hook = 'edash-live-' . $InstanceID;
     }
 
     public function Create()
