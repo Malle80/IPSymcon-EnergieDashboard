@@ -159,6 +159,23 @@ class EnergieDashboard extends IPSModule
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
+        // Archivdaten für den 365-Tage-Stundenvergleich in EINEM Abruf laden.
+        // Die frühere Variante führte 8.760 einzelne Archivabfragen pro Aktualisierung aus.
+        $hourlyAverages = array_fill(0, 24, ['sum'=>0.0, 'count'=>0]);
+        if ($totalID > 0) {
+            $archiveID = $this->ReadPropertyInteger('ArchiveID');
+            $historyStart = strtotime('-365 days', $today);
+            if ($archiveID > 0 && IPS_InstanceExists($archiveID)
+                && AC_GetAggregationType($archiveID, $totalID) === 1) {
+                $historyEntries = AC_GetAggregatedValues($archiveID, $totalID, 0, $historyStart, $today - 1, 0);
+                foreach ($historyEntries as $entry) {
+                    if (!isset($entry['TimeStamp'], $entry['Avg']) || !is_numeric($entry['Avg'])) continue;
+                    $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
+                    $hourlyAverages[$hourOfDay]['sum'] += (float)$entry['Avg'];
+                    $hourlyAverages[$hourOfDay]['count']++;
+                }
+            }
+        }
         $hourlyTotal = [];
         for ($hour = 0; $hour < 24; $hour++) {
             $hourStart = $today + ($hour * 3600);
@@ -166,15 +183,10 @@ class EnergieDashboard extends IPSModule
             $currentHour = $hourStart > $now || $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd);
             $solarIDForChart = $this->ReadPropertyInteger('SolarEnergyVariableID');
             $solarHour = $hourStart > $now || $solarIDForChart <= 0 ? 0.0 : $this->GetCounterAggregate($solarIDForChart, 0, $hourStart, $hourEnd);
-            // Stunden-Durchschnitt derselben Uhrzeit über die letzten 365 vollständig abgeschlossenen Tage.
-            $averageHour = 0.0;
-            if ($totalID > 0) {
-                for ($dayOffset = 1; $dayOffset <= 365; $dayOffset++) {
-                    $sampleStart = strtotime('-' . $dayOffset . ' days', $today) + ($hour * 3600);
-                    $averageHour += $this->GetCounterAggregate($totalID, 0, $sampleStart, $sampleStart + 3599);
-                }
-                $averageHour /= 365;
-            }
+            // Durchschnitt derselben Stunde aus den verfügbaren Stundenwerten der letzten 365 Tage.
+            $averageHour = $hourlyAverages[$hour]['count'] > 0
+                ? $hourlyAverages[$hour]['sum'] / $hourlyAverages[$hour]['count']
+                : 0.0;
             $hourlyTotal[] = [
                 'hour'=>sprintf('%02d', $hour),
                 'value'=>$currentHour,
@@ -356,7 +368,7 @@ class EnergieDashboard extends IPSModule
             $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cons'.$key.'" x1="5" y1="50" x2="95" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="solar'.$key.'" x1="95" y1="50" x2="5" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs><path class="gauge-ring" d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100"/><path class="gauge-ring" d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100"/><path d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100" fill="none" stroke="url(#cons'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$consumptionDash.' 100"/><path d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100" fill="none" stroke="url(#solar'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$solarDash.' 100"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
         }
         $html .= '</div>';
-        // Jahresvergleich: Verbrauch und Solarertrag der letzten vier Kalenderjahre.
+        // Jahresvergleich: horizontale Balken, neuestes Jahr oben.
         $annualItems = [
             ['year'=>$yearNow,'consumption'=>(float)$data['totals']['year'],'solar'=>(float)$data['solar']['year']],
             ['year'=>$yearNow-1,'consumption'=>(float)$data['totals']['previousYear'],'solar'=>(float)$data['solar']['previousYear']],
@@ -365,20 +377,18 @@ class EnergieDashboard extends IPSModule
         ];
         $annualMax = 1.0;
         foreach ($annualItems as $annual) $annualMax = max($annualMax, $annual['consumption'], $annual['solar']);
-        $annualChart = '<svg class="chart" viewBox="0 0 560 220" role="img" aria-label="Jahresvergleich Verbrauch und Solarertrag">';
-        foreach ([0,1,2,3] as $grid) {
-            $gy = 166 - ($grid * 42);
-            $annualChart .= '<line x1="35" y1="'.$gy.'" x2="548" y2="'.$gy.'" stroke="#596879" stroke-dasharray="4 5"/>';
-        }
+        $annualChart = '<svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
         foreach ($annualItems as $i=>$annual) {
-            $center = 100 + ($i * 132);
-            $consH = 126 * ($annual['consumption'] / $annualMax);
-            $solarH = 126 * ($annual['solar'] / $annualMax);
-            $annualChart .= '<rect x="'.($center-31).'" y="'.(166-$consH).'" width="27" height="'.$consH.'" rx="4" fill="#2499e8"/>';
-            $annualChart .= '<rect x="'.($center+4).'" y="'.(166-$solarH).'" width="27" height="'.$solarH.'" rx="4" fill="#43c98a"/>';
-            $annualChart .= '<text x="'.$center.'" y="190" text-anchor="middle" class="chart-label">'.$annual['year'].'</text>';
-            $annualChart .= '<text x="'.($center-18).'" y="'.max(18,158-$consH).'" text-anchor="middle" font-size="11" fill="#dce8f3">'.number_format($annual['consumption'],0,',','.').'</text>';
-            $annualChart .= '<text x="'.($center+17).'" y="'.max(18,158-$solarH).'" text-anchor="middle" font-size="11" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').'</text>';
+            $y = 24 + ($i * 56);
+            $consW = 350 * ($annual['consumption'] / $annualMax);
+            $solarW = 350 * ($annual['solar'] / $annualMax);
+            $annualChart .= '<text x="8" y="'.($y+4).'" class="chart-label" font-weight="700">'.$annual['year'].'</text>';
+            $annualChart .= '<rect x="76" y="'.($y-12).'" width="350" height="13" rx="5" fill="#26394a"/>';
+            $annualChart .= '<rect x="76" y="'.($y-12).'" width="'.max(1,round($consW,1)).'" height="13" rx="5" fill="#2499e8"/>';
+            $annualChart .= '<text x="'.min(535,84+$consW).'" y="'.($y-2).'" font-size="11" fill="#dce8f3">'.number_format($annual['consumption'],0,',','.').' kWh</text>';
+            $annualChart .= '<rect x="76" y="'.($y+7).'" width="350" height="9" rx="4" fill="#26394a"/>';
+            $annualChart .= '<rect x="76" y="'.($y+7).'" width="'.max(1,round($solarW,1)).'" height="9" rx="4" fill="#43c98a"/>';
+            $annualChart .= '<text x="'.min(535,84+$solarW).'" y="'.($y+16).'" font-size="10" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
         }
         $annualChart .= '</svg>';
         $html .= '<div class="chart-title">Jahresvergleich – letzte 4 Jahre</div>';
