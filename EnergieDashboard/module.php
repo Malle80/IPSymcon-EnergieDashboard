@@ -285,8 +285,9 @@ class EnergieDashboard extends IPSModule
         $yearNow = (int)date('Y');
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1"><style>
         *{box-sizing:border-box}
-        html,body{margin:0;padding:0;background:#07111d;color:#f4f7fb}
-        .ed{font-family:Arial,Helvetica,sans-serif;background:#07111d;color:#f4f7fb;width:100%;padding:7px;overflow:hidden}
+        html,body{margin:0;padding:0;background:#07111d;color:#f4f7fb;height:auto;overflow:hidden!important;overscroll-behavior:none;touch-action:pan-x pan-y}
+        body{overflow-y:hidden!important}
+        .ed{font-family:Arial,Helvetica,sans-serif;background:#07111d;color:#f4f7fb;width:100%;padding:7px;overflow:hidden;touch-action:pan-x pan-y}
         .head{margin:0 2px 9px}.heading{font-size:21px;font-weight:750;letter-spacing:-.4px}.sub{font-size:12px;color:#a0afbf;margin-top:4px}
         .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
         .summary-card{border-radius:11px;padding:8px 7px;min-width:0;border:1px solid}
