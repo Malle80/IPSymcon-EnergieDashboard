@@ -13,6 +13,7 @@ class EnergieDashboard extends IPSModule
         $this->RegisterPropertyInteger('RetentionDays', 800);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
+        $this->RegisterPropertyInteger('CurrentPowerVariableID', 0);
         $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
         $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
         $this->RegisterPropertyInteger('AnnualVariableCurrentID', 0);
@@ -40,6 +41,11 @@ class EnergieDashboard extends IPSModule
                 $this->RegisterMessage($annualID, VM_UPDATE);
                 $this->RegisterReference($annualID);
             }
+        }
+        $currentPowerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
+        if ($currentPowerID > 0 && IPS_VariableExists($currentPowerID)) {
+            $this->RegisterMessage($currentPowerID, VM_UPDATE);
+            $this->RegisterReference($currentPowerID);
         }
         foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID')] as $solarID) {
             if ($solarID > 0 && IPS_VariableExists($solarID)) {
@@ -275,25 +281,41 @@ class EnergieDashboard extends IPSModule
         }
         $now = time();
         $dayEnd = min($dayStart + 86399, $now);
-        $totalID = $this->ReadPropertyInteger('TotalVariableID');
-        $solarID = $this->ReadPropertyInteger('SolarEnergyVariableID');
+        $powerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
+        $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $items = [];
         for ($hour = 0; $hour < 24; $hour++) {
             $start = $dayStart + $hour * 3600;
             $end = min($start + 3599, $dayEnd);
-            $value = ($start > $now || $totalID <= 0) ? 0.0 : $this->GetCounterAggregate($totalID, 0, $start, $end);
-            $solar = ($start > $now || $solarID <= 0) ? 0.0 : $this->GetCounterAggregate($solarID, 0, $start, $end);
+            $value = ($start > $now || $powerID <= 0) ? 0.0 : $this->GetPowerAverageAggregate($powerID, $start, $end);
+            $solar = ($start > $now || $solarPowerID <= 0) ? 0.0 : $this->GetPowerAverageAggregate($solarPowerID, $start, $end);
             $average = 0.0;
-            if ($totalID > 0) {
+            if ($powerID > 0) {
                 for ($offset = 1; $offset <= 7; $offset++) {
                     $sampleStart = $start - $offset * 86400;
-                    $average += $this->GetCounterAggregate($totalID, 0, $sampleStart, $sampleStart + 3599);
+                    $average += $this->GetPowerAverageAggregate($powerID, $sampleStart, $sampleStart + 3599);
                 }
                 $average /= 7;
             }
             $items[] = ['hour'=>sprintf('%02d', $hour), 'value'=>$value, 'average'=>$average, 'solar'=>$solar];
         }
-        return ['date'=>$date, 'hourlyTotal'=>$items];
+        return ['date'=>$date, 'unit'=>'W', 'hourlyTotal'=>$items];
+    }
+
+    private function GetPowerAverageAggregate(int $variableID, int $start, int $end): float
+    {
+        $archiveID = $this->ReadPropertyInteger('ArchiveID');
+        if ($archiveID <= 0 || !IPS_InstanceExists($archiveID) || $end < $start) return 0.0;
+        $entries = AC_GetAggregatedValues($archiveID, $variableID, 0, $start, $end, 0);
+        $sum = 0.0;
+        $count = 0;
+        foreach ($entries as $entry) {
+            if (isset($entry['Avg']) && is_numeric($entry['Avg'])) {
+                $sum += (float)$entry['Avg'];
+                $count++;
+            }
+        }
+        return $count > 0 ? round($sum / $count, 1) : 0.0;
     }
 
     private function GetCounterAggregate(int $variableID, int $level, int $start, int $end): float
