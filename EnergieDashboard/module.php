@@ -9,6 +9,7 @@ class EnergieDashboard extends IPSModule
     public function Create()
     {
         parent::Create();
+        $this->RegisterMessage(0, IPS_KERNELMESSAGE);
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyString('SortBy', 'today');
         $this->RegisterPropertyInteger('ArchiveID', 0);
@@ -31,6 +32,7 @@ class EnergieDashboard extends IPSModule
     {
         parent::ApplyChanges();
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
+        if (IPS_GetKernelRunlevel() === KR_READY) $this->RegisterLiveHook();
 
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
@@ -82,9 +84,48 @@ class EnergieDashboard extends IPSModule
 
     public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
     {
-        if ($Message === VM_UPDATE) {
-            $this->CollectSource((int)$SenderID);
+        if ($Message === IPS_KERNELMESSAGE && isset($Data[0]) && $Data[0] === KR_READY) {
+            $this->RegisterLiveHook();
+            return;
         }
+        if ($Message === VM_UPDATE) $this->CollectSource((int)$SenderID);
+    }
+
+    private function RegisterLiveHook(): void
+    {
+        $hookPath = '/hook/edash-live-' . $this->InstanceID;
+        $ids = IPS_GetInstanceListByModuleID('{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}');
+        if (!$ids) return;
+        $hookID = $ids[0];
+        $hooks = json_decode(IPS_GetProperty($hookID, 'Hooks'), true);
+        if (!is_array($hooks)) $hooks = [];
+        foreach ($hooks as $index => $hook) {
+            if (($hook['Hook'] ?? '') === $hookPath) {
+                if ((int)($hook['TargetID'] ?? 0) === $this->InstanceID) return;
+                $hooks[$index]['TargetID'] = $this->InstanceID;
+                IPS_SetProperty($hookID, 'Hooks', json_encode($hooks));
+                IPS_ApplyChanges($hookID);
+                return;
+            }
+        }
+        $hooks[] = ['Hook'=>$hookPath, 'TargetID'=>$this->InstanceID];
+        IPS_SetProperty($hookID, 'Hooks', json_encode($hooks));
+        IPS_ApplyChanges($hookID);
+    }
+
+    protected function ProcessHookData($JSONString = '')
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        $power = [];
+        foreach ($this->GetConfiguredSources() as $source) {
+            $powerID = (int)($source['PowerVariableID'] ?? 0);
+            if ($powerID > 0 && IPS_VariableExists($powerID)) {
+                $value = GetValue($powerID);
+                $power[(string)$powerID] = is_numeric($value) ? (float)$value : 0.0;
+            }
+        }
+        echo json_encode(['updatedAt'=>time(), 'power'=>$power], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     public function RequestAction($Ident, $Value)
@@ -496,7 +537,7 @@ class EnergieDashboard extends IPSModule
             elseif (strpos($name, 'trock') !== false) $deviceIcon = '◫';
             elseif (strpos($name, 'auto') !== false) $deviceIcon = '▰';
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
-            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
+            $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value" data-power-id="' . (int)($source['PowerVariableID'] ?? 0) . '">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
             $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayColor . ' !important"></div></div>';
             $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yearWidth, 2, '.', '') . '%;background:' . $yearColor . ' !important"></div></div></div></div></section>';
         }
@@ -516,6 +557,8 @@ class EnergieDashboard extends IPSModule
             $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch</div>';
             $html .= '<div class="chart-card">'.$waterChart.'</div>';
         }
+        $liveHook = '/hook/edash-live-' . $this->InstanceID;
+        $html .= '<script>(function(){const url=' . json_encode($liveHook) . ';async function updateLivePower(){try{const response=await fetch(url+"?t="+Date.now(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
     }
