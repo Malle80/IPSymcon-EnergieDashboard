@@ -26,6 +26,7 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyInteger('AnnualVariablePrevious2ID', 0);
         $this->RegisterPropertyInteger('AnnualVariablePrevious3ID', 0);
         $this->RegisterAttributeString('Samples', '{}');
+        $this->RegisterAttributeString('LiveToken', '');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
     }
@@ -33,6 +34,9 @@ class EnergieDashboard extends WebHookModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        if ($this->ReadAttributeString('LiveToken') === '') {
+            $this->WriteAttributeString('LiveToken', bin2hex(random_bytes(24)));
+        }
         $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
         if (IPS_GetKernelRunlevel() === KR_READY) $this->RegisterLiveHook();
 
@@ -119,6 +123,13 @@ class EnergieDashboard extends WebHookModule
     {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate');
+        $token = (string)($_GET['token'] ?? '');
+        $expectedToken = $this->ReadAttributeString('LiveToken');
+        if ($expectedToken === '' || !hash_equals($expectedToken, $token)) {
+            http_response_code(403);
+            echo json_encode(['error'=>'forbidden']);
+            return;
+        }
         $power = [];
         foreach ($this->GetConfiguredSources() as $source) {
             $powerID = (int)($source['PowerVariableID'] ?? 0);
@@ -561,7 +572,8 @@ class EnergieDashboard extends WebHookModule
             $html .= '<div class="chart-card">'.$waterChart.'</div>';
         }
         $liveHook = '/hook/edash-live-' . $this->InstanceID;
-        $html .= '<script>(function(){const url=' . json_encode($liveHook) . ';async function updateLivePower(){try{const response=await fetch(url+"?t="+Date.now(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
+        $liveToken = $this->ReadAttributeString('LiveToken');
+        $html .= '<script>(function(){const url=new URL(' . json_encode($liveHook) . ',window.location.href);const token=' . json_encode($liveToken) . ';async function updateLivePower(){try{url.searchParams.set("token",token);url.searchParams.set("t",Date.now());const response=await fetch(url.toString(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
     }
