@@ -373,8 +373,8 @@ class EnergieDashboard extends IPSModule
             $chart .= '<text x="'.($x+21).'" y="'.round($labelY,1).'" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="900" fill="#ffffff" stroke="#17212d" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'.number_format((float)$point['value'],1,',','.').'</text><text class="chart-label" x="'.($x+21).'" y="187" text-anchor="middle">'.htmlspecialchars($point['date'],ENT_QUOTES,'UTF-8').'</text>';
         }
         $chart .= '</svg>';
-        $html .= '<div class="chart-card">'.$chart.'</div>';
         $html .= '<div class="chart-title" style="margin-top:10px">Tagesverlauf – letzte 7 Tage</div>';
+        $html .= '<div class="chart-card">'.$chart.'</div>';
         foreach ($sources as $index=>$source) {
             $todayWidth = min(100, ((float)$source['today'] / $maxToday) * 100);
             $yesterdayWidth = min(100, ((float)$source['yesterday'] / $maxYesterday) * 100);
