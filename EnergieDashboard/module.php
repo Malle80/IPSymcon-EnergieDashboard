@@ -315,25 +315,19 @@ class EnergieDashboard extends IPSModule
             return 0.0;
         }
 
-        // Rohdaten eines einzelnen Stundenfensters lesen und zeitgewichtet mitteln.
-        // So umgehen wir die fehleranfällige Aggregatabfrage für diese Leistungskurven.
-        $records = AC_GetLoggedValues($archiveID, $variableID, $start, $end + 1, 0);
-        $weightedSum = 0.0;
-        $weightedSeconds = 0;
-        foreach ($records as $record) {
-            if (!isset($record['TimeStamp'], $record['Value']) || !is_numeric($record['Value'])) {
-                continue;
-            }
-            $recordStart = (int)$record['TimeStamp'];
-            $duration = max(1, (int)($record['Duration'] ?? 1));
-            $recordEnd = $recordStart + $duration;
-            $overlap = max(0, min($recordEnd, $end + 1) - max($recordStart, $start));
-            if ($overlap > 0) {
-                $weightedSum += (float)$record['Value'] * $overlap;
-                $weightedSeconds += $overlap;
+        // Leistungsvariablen in Watt sind normale numerische Messwerte,
+        // keine Zähler. Deshalb ausschließlich den Stundenmittelwert (Avg)
+        // aus der stündlichen Aggregation verwenden.
+        $entries = AC_GetAggregatedValues($archiveID, $variableID, 0, $start, $end + 1, 0);
+        $sum = 0.0;
+        $count = 0;
+        foreach ($entries as $entry) {
+            if (isset($entry['Avg']) && is_numeric($entry['Avg'])) {
+                $sum += (float)$entry['Avg'];
+                $count++;
             }
         }
-        return $weightedSeconds > 0 ? round($weightedSum / $weightedSeconds, 1) : 0.0;
+        return $count > 0 ? round($sum / $count, 1) : 0.0;
     }
 
     private function GetCounterAggregate(int $variableID, int $level, int $start, int $end): float
