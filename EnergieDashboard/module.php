@@ -101,13 +101,15 @@ class EnergieDashboard extends WebHookModule
 
     protected function ProcessHookData($JSONString = '')
     {
-        header('Content-Type: application/json; charset=utf-8');
+        // IPSView renders HTMLBox content from a data: origin (origin "null").
+        // JSONP via a script element avoids fetch/XHR CORS restrictions.
+        header('Content-Type: application/javascript; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate');
         $token = (string)($_GET['token'] ?? '');
         $expectedToken = $this->ReadAttributeString('LiveToken');
         if ($expectedToken === '' || !hash_equals($expectedToken, $token)) {
             http_response_code(403);
-            echo json_encode(['error'=>'forbidden']);
+            echo '/* forbidden */';
             return;
         }
         $power = [];
@@ -118,7 +120,8 @@ class EnergieDashboard extends WebHookModule
                 $power[(string)$powerID] = is_numeric($value) ? (float)$value : 0.0;
             }
         }
-        echo json_encode(['updatedAt'=>time(), 'power'=>$power], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $payload = json_encode(['updatedAt'=>time(), 'power'=>$power], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo 'window.EDASH_liveUpdate(' . $payload . ');';
     }
 
     public function RequestAction($Ident, $Value)
@@ -551,12 +554,11 @@ class EnergieDashboard extends WebHookModule
             $html .= '<div class="chart-title" style="margin-top:12px">Wasserverbrauch</div>';
             $html .= '<div class="chart-card">'.$waterChart.'</div>';
         }
-        // IPSView/HTMLBox can render this document from a data: URL.
-        // Therefore do not construct an absolute URL from window.location.href.
-        // A relative hook path is resolved by the Symcon visualization context.
+        // IPSView HTMLBox documents have origin "null"; load the hook as a script
+        // (JSONP) so the browser does not apply fetch/XHR CORS restrictions.
         $liveHook = 'hook/edash-live-' . $this->InstanceID;
         $liveToken = $this->ReadAttributeString('LiveToken');
-        $html .= '<script>(function(){const hook=' . json_encode($liveHook) . ';const token=' . json_encode($liveToken) . ';async function updateLivePower(){try{const separator=hook.indexOf("?")===-1?"?":"&";const response=await fetch(hook+separator+"token="+encodeURIComponent(token)+"&t="+Date.now(),{cache:"no-store",credentials:"same-origin"});if(!response.ok)return;const data=await response.json();document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});}catch(e){console.warn("EnergieDashboard Live-Update fehlgeschlagen:",e);}}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
+        $html .= '<script>(function(){const hook=' . json_encode($liveHook) . ';const token=' . json_encode($liveToken) . ';window.EDASH_liveUpdate=function(data){if(!data||!data.power)return;document.querySelectorAll(".power-value[data-power-id]").forEach(function(node){const id=node.getAttribute("data-power-id");if(Object.prototype.hasOwnProperty.call(data.power,id)){node.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(Number(data.power[id]))+" W";}});};function updateLivePower(){const script=document.createElement("script");script.async=true;script.src=hook+"?token="+encodeURIComponent(token)+"&t="+Date.now();script.onerror=function(){console.warn("EnergieDashboard Live-Update: WebHook-Skript konnte nicht geladen werden.");script.remove();};script.onload=function(){script.remove();};document.head.appendChild(script);}updateLivePower();setInterval(updateLivePower,5000);})();</script>';
         $html .= '<div class="updated">Aktualisiert: ' . date('d.m.Y H:i:s') . '</div></div>';
         SetValue($this->GetIDForIdent('HTML'), $html);
     }
