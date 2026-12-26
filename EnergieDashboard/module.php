@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/libs/WebHookModule.php';
+
 class EnergieDashboard extends WebHookModule
 {
     private const TIMER_INTERVAL = 60000;
