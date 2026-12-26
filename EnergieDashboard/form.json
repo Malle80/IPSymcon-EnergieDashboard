@@ -15,6 +15,11 @@
     },
     {
       "type": "SelectVariable",
+      "name": "CurrentPowerVariableID",
+      "caption": "Aktuelle Gesamtleistung (W) – Tagesverlauf"
+    },
+    {
+      "type": "SelectVariable",
       "name": "SolarEnergyVariableID",
       "caption": "Solarertrag – Zählerstandsvariable (kWh)"
     },
