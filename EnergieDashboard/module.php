@@ -8,11 +8,6 @@ class EnergieDashboard extends WebHookModule
 {
     private const TIMER_INTERVAL = 60000;
 
-    public function __construct($InstanceID)
-    {
-        parent::__construct($InstanceID, 'edash-live-' . $InstanceID);
-    }
-
     public function Create()
     {
         parent::Create();
