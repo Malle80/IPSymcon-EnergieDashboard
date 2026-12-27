@@ -90,13 +90,7 @@ class EnergieDashboard extends WebHookModule
     {
         parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
         if ($Message === IPS_KERNELMESSAGE && isset($Data[0]) && $Data[0] === KR_READY) return;
-        if ($Message === VM_UPDATE) {
-            // Aktualisiere die HTMLBox bei jeder Änderung eines überwachten
-            // Verbrauchs- oder Leistungswertes. CollectSource liest keine
-            // Historie mehr; die Live-Anzeige wird serverseitig neu gerendert.
-            $this->CollectSource((int)$SenderID);
-            $this->UpdateHTMLVariable();
-        }
+        if ($Message === VM_UPDATE) $this->CollectSource((int)$SenderID);
     }
 
 
