@@ -579,11 +579,11 @@ class EnergieDashboard extends WebHookModule
         $token = $this->ReadAttributeString('LiveToken');
 
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:90px;height:125px;overflow:hidden;background:#000}'
-            . '.energy-mini{width:90px;height:125px;padding:8px 5px;background:#050505;color:#fff;border:1px solid #263746;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
-            . '.energy-row{height:34px;display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap}'
-            . '.energy-icon{width:21px;height:25px;flex:0 0 21px;display:block}'
-            . '.energy-number{font-size:23px;font-weight:800;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}'
+            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:80px;height:90px;overflow:hidden;background:#000}'
+            . '.energy-mini{width:80px;height:90px;padding:4px 3px;background:#050505;color:#fff;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
+            . '.energy-row{height:24px;display:flex;align-items:center;justify-content:space-between;gap:2px;white-space:nowrap}'
+            . '.energy-icon{width:18px;height:21px;flex:0 0 18px;display:block}'
+            . '.energy-number{font-size:20px;font-weight:800;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}'
             . '.energy-unit{font-size:11px;font-weight:700;margin-left:1px}'
             . '.energy-house{color:#16b8ff}.energy-solar{color:#4be879}'
             . '.energy-bar{height:5px;width:100%;background:#293541;border-radius:8px;overflow:hidden}'
