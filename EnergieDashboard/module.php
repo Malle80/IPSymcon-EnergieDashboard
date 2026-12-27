@@ -17,6 +17,7 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
         $this->RegisterPropertyInteger('CurrentPowerVariableID', 0);
+        $this->RegisterPropertyInteger('HouseSolarPowerVariableID', 0);
         $this->RegisterPropertyInteger('SolarEnergyVariableID', 0);
         $this->RegisterPropertyInteger('SolarPowerVariableID', 0);
         $this->RegisterPropertyInteger('WaterVariableID', 0);
@@ -60,7 +61,7 @@ class EnergieDashboard extends WebHookModule
             $this->RegisterMessage($waterID, VM_UPDATE);
             $this->RegisterReference($waterID);
         }
-        foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID')] as $solarID) {
+        foreach ([$this->ReadPropertyInteger('SolarEnergyVariableID'), $this->ReadPropertyInteger('SolarPowerVariableID'), $this->ReadPropertyInteger('HouseSolarPowerVariableID')] as $solarID) {
             if ($solarID > 0 && IPS_VariableExists($solarID)) {
                 $this->RegisterMessage($solarID, VM_UPDATE);
                 $this->RegisterReference($solarID);
@@ -116,7 +117,7 @@ class EnergieDashboard extends WebHookModule
                 $power[(string)$powerID] = is_numeric($value) ? (float)$value : 0.0;
             }
         }
-        $housePowerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
+        $housePowerID = $this->ReadPropertyInteger('HouseSolarPowerVariableID');
         $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $housePower = $housePowerID > 0 && IPS_VariableExists($housePowerID) ? (float)GetValue($housePowerID) : 0.0;
         $solarPower = $solarPowerID > 0 && IPS_VariableExists($solarPowerID) ? (float)GetValue($solarPowerID) : 0.0;
@@ -566,7 +567,7 @@ class EnergieDashboard extends WebHookModule
 
     private function UpdatePowerHTMLVariable(): void
     {
-        $housePowerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
+        $housePowerID = $this->ReadPropertyInteger('HouseSolarPowerVariableID');
         $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $housePower = $housePowerID > 0 && IPS_VariableExists($housePowerID) ? (float)GetValue($housePowerID) : 0.0;
         $solarPower = $solarPowerID > 0 && IPS_VariableExists($solarPowerID) ? (float)GetValue($solarPowerID) : 0.0;
