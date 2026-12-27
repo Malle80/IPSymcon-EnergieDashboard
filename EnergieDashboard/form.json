@@ -16,7 +16,7 @@
     {
       "type": "SelectVariable",
       "name": "CurrentPowerVariableID",
-      "caption": "Hausverbrauch Aktuell (W)"
+      "caption": "Leistung Aktuell (W)"
     },
     {
       "type": "SelectVariable",
