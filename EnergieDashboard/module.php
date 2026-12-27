@@ -581,8 +581,8 @@ class EnergieDashboard extends WebHookModule
         $token = $this->ReadAttributeString('LiveToken');
 
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:95px;height:90px;overflow:hidden;background:#000}'
-            . '.energy-mini{width:95px;height:90px;padding:3px 4px;background:#050505;color:#fff;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
+            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:95px;height:80px;overflow:hidden;background:#000}'
+            . '.energy-mini{width:95px;height:80px;padding:2px 4px;background:#050505;color:#fff;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
             . '.energy-row{height:24px;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:2px;white-space:nowrap}'
             . '.energy-row>div{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;white-space:nowrap}'
             . '.energy-icon{width:18px;height:21px;flex:0 0 18px;display:block}'
