@@ -121,7 +121,7 @@ class EnergieDashboard extends WebHookModule
         $housePower = $housePowerID > 0 && IPS_VariableExists($housePowerID) ? (float)GetValue($housePowerID) : 0.0;
         $solarPower = $solarPowerID > 0 && IPS_VariableExists($solarPowerID) ? (float)GetValue($solarPowerID) : 0.0;
         $payload = json_encode(['updatedAt'=>time(), 'power'=>$power, 'housePower'=>$housePower, 'solarPower'=>$solarPower], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        echo 'window.EDASH_liveUpdate(' . $payload . ');';
+        echo 'if(typeof window.EDASH_liveUpdate === \'function\')window.EDASH_liveUpdate(' . $payload . ');if(typeof window.EDASH_energyUpdate === \'function\')window.EDASH_energyUpdate(' . $payload . ');';
     }
 
     public function RequestAction($Ident, $Value)
