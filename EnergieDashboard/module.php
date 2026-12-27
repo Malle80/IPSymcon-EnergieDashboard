@@ -591,11 +591,11 @@ class EnergieDashboard extends WebHookModule
             . '.energy-fill{height:100%;width:0;border-radius:8px;transition:width .25s ease}'
             . '.energy-fill.house{background:linear-gradient(90deg,#0795f3,#26bdff)}'
             . '.energy-fill.solar{background:linear-gradient(90deg,#28bd63,#54ed83)}'
-            . '.energy-divider{height:1px;background:#30343a;margin:0}</style>'
+            . '.energy-divider{display:none}</style>'
             . '<div class="energy-mini">'
             . '<div><div class="energy-row"><svg class="energy-icon energy-house" viewBox="0 0 24 30" aria-hidden="true"><path fill="currentColor" d="M13.8 0 3 16h7l-1 14L21 12h-7.2L13.8 0z"/></svg><div><span id="house-value" class="energy-number">' . $houseText . '</span><span class="energy-unit energy-house">W</span></div></div>'
             . '<div class="energy-bar"><div id="house-fill" class="energy-fill house" style="width:' . $houseWidth . '%"></div></div></div>'
-            . '<div class="energy-divider"></div>'
+            
             . '<div><div class="energy-row"><svg class="energy-icon energy-solar" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="currentColor"/><g stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 1v4M15 25v4M1 15h4M25 15h4M5.1 5.1 8 8M22 22l2.9 2.9M24.9 5.1 22 8M8 22l-2.9 2.9"/></g></svg><div><span id="solar-value" class="energy-number">' . $solarText . '</span><span class="energy-unit energy-solar">W</span></div></div>'
             . '<div class="energy-bar"><div id="solar-fill" class="energy-fill solar" style="width:' . $solarWidth . '%"></div></div></div>'
             . '</div>'
