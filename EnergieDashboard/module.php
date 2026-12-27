@@ -579,8 +579,8 @@ class EnergieDashboard extends WebHookModule
         $token = $this->ReadAttributeString('LiveToken');
 
         $html = '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:95px;height:110px;overflow:hidden;background:#000}'
-            . '.energy-mini{width:95px;height:110px;padding:5px 4px;background:#050505;color:#fff;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
+            . '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:95px;height:90px;overflow:hidden;background:#000}'
+            . '.energy-mini{width:95px;height:90px;padding:3px 4px;background:#050505;color:#fff;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;font-family:Arial,Helvetica,sans-serif}'
             . '.energy-row{height:24px;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:2px;white-space:nowrap}'
             . '.energy-row>div{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;white-space:nowrap}'
             . '.energy-icon{width:18px;height:21px;flex:0 0 18px;display:block}'
@@ -591,7 +591,7 @@ class EnergieDashboard extends WebHookModule
             . '.energy-fill{height:100%;width:0;border-radius:8px;transition:width .25s ease}'
             . '.energy-fill.house{background:linear-gradient(90deg,#0795f3,#26bdff)}'
             . '.energy-fill.solar{background:linear-gradient(90deg,#28bd63,#54ed83)}'
-            . '.energy-divider{height:1px;background:#30343a;margin:2px 0}</style>'
+            . '.energy-divider{height:1px;background:#30343a;margin:0}</style>'
             . '<div class="energy-mini">'
             . '<div><div class="energy-row"><svg class="energy-icon energy-house" viewBox="0 0 24 30" aria-hidden="true"><path fill="currentColor" d="M13.8 0 3 16h7l-1 14L21 12h-7.2L13.8 0z"/></svg><div><span id="house-value" class="energy-number">' . $houseText . '</span><span class="energy-unit energy-house">W</span></div></div>'
             . '<div class="energy-bar"><div id="house-fill" class="energy-fill house" style="width:' . $houseWidth . '%"></div></div></div>'
