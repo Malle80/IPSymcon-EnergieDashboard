@@ -20,6 +20,11 @@
     },
     {
       "type": "SelectVariable",
+      "name": "HouseSolarPowerVariableID",
+      "caption": "Leistung Haus + Solar Aktuell (W)"
+    },
+    {
+      "type": "SelectVariable",
       "name": "SevenDayConsumptionVariableID",
       "caption": "Verbrauch letzte 7 Tage – Zählerstandsvariable (kWh)"
     },
