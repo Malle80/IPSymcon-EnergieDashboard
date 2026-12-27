@@ -16,7 +16,7 @@
     {
       "type": "SelectVariable",
       "name": "CurrentPowerVariableID",
-      "caption": "Aktuelle Gesamtleistung (W) – Tagesverlauf"
+      "caption": "Hausverbrauch Aktuell (W)"
     },
     {
       "type": "SelectVariable",
