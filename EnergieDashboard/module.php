@@ -22,10 +22,8 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyFloat('GaugeMonthlyConsumptionRed', 400.0);
         $this->RegisterPropertyFloat('GaugeMonthlySolarRed', 64.0);
         $this->RegisterPropertyFloat('AnnualComparisonMax', 6000.0);
-        $this->RegisterPropertyFloat('SourceTodayMax', 2.0);
-        $this->RegisterPropertyFloat('SourceTodayRed', 1.5);
-        $this->RegisterPropertyFloat('SourceYesterdayMax', 2.0);
-        $this->RegisterPropertyFloat('SourceYesterdayRed', 1.5);
+        $this->RegisterPropertyFloat('SourceDailyMax', 2.0);
+        $this->RegisterPropertyFloat('SourceDailyRed', 1.5);
         $this->RegisterPropertyFloat('SourceYearMax', 400.0);
         $this->RegisterPropertyFloat('SourceYearRed', 300.0);
         $this->RegisterPropertyInteger('ArchiveID', 0);
@@ -538,16 +536,14 @@ class EnergieDashboard extends WebHookModule
             return 'hsl(' . number_format($hue, 0, '.', '') . ',80%,52%)';
         };
         foreach ($sources as $index=>$source) {
-            $todayMax = max(0.001, $this->ReadPropertyFloat('SourceTodayMax'));
-            $yesterdayMax = max(0.001, $this->ReadPropertyFloat('SourceYesterdayMax'));
+            $dailyMax = max(0.001, $this->ReadPropertyFloat('SourceDailyMax'));
             $yearMax = max(0.001, $this->ReadPropertyFloat('SourceYearMax'));
-            $todayRed = max(0.001, $this->ReadPropertyFloat('SourceTodayRed'));
-            $yesterdayRed = max(0.001, $this->ReadPropertyFloat('SourceYesterdayRed'));
+            $dailyRed = max(0.001, $this->ReadPropertyFloat('SourceDailyRed'));
             $yearRed = max(0.001, $this->ReadPropertyFloat('SourceYearRed'));
-            $todayWidth = min(100, max(0, (float)$source['today'] / $todayMax * 100));
-            $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / $yesterdayMax * 100));
-            $todayColor = $barColor($source['today'], $todayRed);
-            $yesterdayColor = $barColor($source['yesterday'], $yesterdayRed);
+            $todayWidth = min(100, max(0, (float)$source['today'] / $dailyMax * 100));
+            $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / $dailyMax * 100));
+            $todayColor = $barColor($source['today'], $dailyRed);
+            $yesterdayColor = $barColor($source['yesterday'], $dailyRed);
             $yearValue = (float)$source['year'];
             $yearWidth = min(100, max(0, $yearValue / $yearMax * 100));
             $yearColor = $barColor($yearValue, $yearRed);
