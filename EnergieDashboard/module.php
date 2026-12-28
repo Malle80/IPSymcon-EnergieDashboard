@@ -552,9 +552,15 @@ class EnergieDashboard extends WebHookModule
             }
         }
         $consumptionLine = implode(' ', $dayPoints['value']);
+        // Der 365-Tage-Durchschnitt wird als Stundenprofil bis 24:00 fortgeführt.
+        // Ab der aktuellen Uhrzeit bleibt der letzte berechnete Stunden-Durchschnitt konstant.
+        if (count($dayItems) > 0) {
+            $lastAverage = (float)$dayItems[count($dayItems) - 1]['average'];
+            $lastAverageY = $plotBottom - ($lastAverage / $dayMax) * ($plotBottom - $plotTop);
+            $dayPoints['average'][] = round($plotRight,1).','.round($lastAverageY,1);
+        }
         $averageLine = implode(' ', $dayPoints['average']);
         $solarLine = implode(' ', $dayPoints['solar']);
-        $areaPoints = $consumptionLine.' '.$plotRight.','.$plotBottom.' '.$plotLeft.','.$plotBottom;
         $dayChart = '<svg class="chart" viewBox="0 0 560 220" role="img" aria-label="Tagesverlauf heute mit Verbrauch, Vortag und Solarertrag">';
         $dayChart .= '<line x1="'.$plotLeft.'" y1="'.$plotBottom.'" x2="'.$plotRight.'" y2="'.$plotBottom.'" stroke="#9aa8b6"/>';
         foreach ([0,6,12,18,24] as $hourMark) {
@@ -562,7 +568,6 @@ class EnergieDashboard extends WebHookModule
             $dayChart .= '<line x1="'.round($x,1).'" y1="'.$plotTop.'" x2="'.round($x,1).'" y2="'.$plotBottom.'" stroke="#596879" stroke-dasharray="3 5"/>';
             $dayChart .= '<text x="'.round($x,1).'" y="197" text-anchor="middle" class="chart-label">'.sprintf('%02d',$hourMark).'</text>';
         }
-        $dayChart .= '<polygon points="'.$areaPoints.'" fill="#8d65d8" opacity="0.22"/>';
         $dayChart .= '<polyline points="'.$consumptionLine.'" fill="none" stroke="#2196e8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
         $dayChart .= '<polyline points="'.$averageLine.'" fill="none" stroke="#e6c84a" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round"/>';
         $dayChart .= '<polyline points="'.$solarLine.'" fill="none" stroke="#54c58b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
