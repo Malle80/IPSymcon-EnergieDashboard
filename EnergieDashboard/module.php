@@ -6,13 +6,12 @@ require_once __DIR__ . '/libs/WebHookModule.php';
 
 class EnergieDashboard extends WebHookModule
 {
-    private const TIMER_INTERVAL = 60000;
-
     public function Create()
     {
         parent::Create();
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyString('SortBy', 'today');
+        $this->RegisterPropertyInteger('RefreshSeconds', 60);
         $this->RegisterPropertyFloat('GaugeDailyConsumptionMax', 15.0);
         $this->RegisterPropertyFloat('GaugeDailySolarMax', 4.0);
         $this->RegisterPropertyFloat('GaugeDailyConsumptionRed', 12.0);
@@ -42,7 +41,7 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterAttributeString('LiveToken', '');
         $this->RegisterVariableString('HTML', 'HTML Dashboard', '~HTMLBox');
         $this->RegisterVariableString('PowerHTML', 'Energieanzeige', '~HTMLBox');
-        $this->RegisterTimer('Collect', self::TIMER_INTERVAL, 'EDASH_Collect($_IPS["TARGET"]);');
+        $this->RegisterTimer('Collect', 60000, 'EDASH_Collect($_IPS["TARGET"]);');
     }
 
     public function ApplyChanges()
@@ -51,7 +50,8 @@ class EnergieDashboard extends WebHookModule
         if ($this->ReadAttributeString('LiveToken') === '') {
             $this->WriteAttributeString('LiveToken', bin2hex(random_bytes(24)));
         }
-        $this->SetTimerInterval('Collect', self::TIMER_INTERVAL);
+        $refreshSeconds = max(5, min(3600, $this->ReadPropertyInteger('RefreshSeconds')));
+        $this->SetTimerInterval('Collect', $refreshSeconds * 1000);
 
         $totalID = $this->ReadPropertyInteger('TotalVariableID');
         if ($totalID > 0 && IPS_VariableExists($totalID)) {
