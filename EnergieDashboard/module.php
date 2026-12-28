@@ -236,10 +236,10 @@ class EnergieDashboard extends WebHookModule
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
-        // Prognoseprofil aus den tatsächlichen Stundenverbräuchen der letzten 365 Tage bilden.
-        // Bei einem kumulativen Zähler entspricht Max-Min innerhalb eines Stunden-Buckets
-        // dem Verbrauch dieser Stunde. Avg-Differenzen sind hierfür ungeeignet und können
-        // bei Lücken/Schwankungen fälschlich zu Nullwerten führen.
+        // Bei Zähleraggregation enthält Avg bereits die Summe der positiven Deltas
+        // (= Verbrauch in kWh) innerhalb der jeweiligen Stunde. Deshalb Avg direkt nutzen.
+        // Min/Max wären hier falsch: Das sind kleinster/größter Einzel-Delta, nicht der
+        // gesamte Stundenverbrauch.
         $hourlyAverages = array_fill(0, 24, ['sum'=>0.0, 'count'=>0]);
         if ($totalID > 0) {
             $archiveID = $this->ReadPropertyInteger('ArchiveID');
@@ -248,14 +248,10 @@ class EnergieDashboard extends WebHookModule
                 && AC_GetAggregationType($archiveID, $totalID) === 1) {
                 $historyEntries = AC_GetAggregatedValues($archiveID, $totalID, 0, $historyStart, $today - 1, 0);
                 foreach ($historyEntries as $entry) {
-                    if (!isset($entry['TimeStamp'], $entry['Min'], $entry['Max'])
-                        || !is_numeric($entry['Min']) || !is_numeric($entry['Max'])) {
+                    if (!isset($entry['TimeStamp'], $entry['Avg']) || !is_numeric($entry['Avg'])) {
                         continue;
                     }
-                    $minimum = (float)$entry['Min'];
-                    $maximum = (float)$entry['Max'];
-                    $hourConsumption = $maximum - $minimum;
-                    if ($hourConsumption < 0) continue;
+                    $hourConsumption = max(0.0, (float)$entry['Avg']);
                     $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
                     $hourlyAverages[$hourOfDay]['sum'] += $hourConsumption;
                     $hourlyAverages[$hourOfDay]['count']++;
