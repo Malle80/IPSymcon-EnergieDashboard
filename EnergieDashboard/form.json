@@ -118,6 +118,168 @@
           "value": "year"
         }
       ]
+    },
+    {
+      "type": "Label",
+      "caption": "Diagramme – Kreisdiagramme"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeDailyConsumptionMax",
+      "caption": "Tagesdiagramm: Verbrauch – Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 15
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeDailyConsumptionRed",
+      "caption": "Tagesdiagramm: Verbrauch – Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 12
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeDailySolarMax",
+      "caption": "Tagesdiagramm: Solar – Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 4
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeDailySolarRed",
+      "caption": "Tagesdiagramm: Solar – Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 3.2
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeMonthlyConsumptionMax",
+      "caption": "Monatsdiagramm: Verbrauch – Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 500
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeMonthlyConsumptionRed",
+      "caption": "Monatsdiagramm: Verbrauch – Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 400
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeMonthlySolarMax",
+      "caption": "Monatsdiagramm: Solar – Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 80
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "GaugeMonthlySolarRed",
+      "caption": "Monatsdiagramm: Solar – Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 64
+    },
+    {
+      "type": "Label",
+      "caption": "Diagramme – Jahresvergleich"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "AnnualComparisonMax",
+      "caption": "Jahresvergleich: gemeinsamer Maximalwert für Verbrauch und Solar (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 6000
+    },
+    {
+      "type": "Label",
+      "caption": "Einzelverbraucher – Balkendiagramme"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceTodayMax",
+      "caption": "Heute: Balken-Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 2
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceTodayRed",
+      "caption": "Heute: Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 1.5
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceYesterdayMax",
+      "caption": "Gestern: Balken-Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 2
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceYesterdayRed",
+      "caption": "Gestern: Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 1.5
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceYearMax",
+      "caption": "Jährlich: Balken-Maximalwert (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 400
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SourceYearRed",
+      "caption": "Jährlich: Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 300
     }
   ],
   "actions": []
