@@ -236,29 +236,29 @@ class EnergieDashboard extends WebHookModule
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
-        // Prognoseprofil aus dem tatsächlichen Stundenverbrauch der letzten 365 Tage bilden.
-        // Avg enthält bei Zähler-Variablen den mittleren Zählerstand, deshalb werden
-        // aufeinanderfolgende Stundenstände differenziert statt die Zählerstände zu mitteln.
+        // Prognoseprofil aus den tatsächlichen Stundenverbräuchen der letzten 365 Tage bilden.
+        // Bei einem kumulativen Zähler entspricht Max-Min innerhalb eines Stunden-Buckets
+        // dem Verbrauch dieser Stunde. Avg-Differenzen sind hierfür ungeeignet und können
+        // bei Lücken/Schwankungen fälschlich zu Nullwerten führen.
         $hourlyAverages = array_fill(0, 24, ['sum'=>0.0, 'count'=>0]);
         if ($totalID > 0) {
             $archiveID = $this->ReadPropertyInteger('ArchiveID');
-            $historyStart = strtotime('-365 days', $today) - 3600;
+            $historyStart = strtotime('-365 days', $today);
             if ($archiveID > 0 && IPS_InstanceExists($archiveID)
                 && AC_GetAggregationType($archiveID, $totalID) === 1) {
                 $historyEntries = AC_GetAggregatedValues($archiveID, $totalID, 0, $historyStart, $today - 1, 0);
-                usort($historyEntries, static fn($a, $b) => ((int)($a['TimeStamp'] ?? 0)) <=> ((int)($b['TimeStamp'] ?? 0)));
-                $previousEntry = null;
                 foreach ($historyEntries as $entry) {
-                    if (!isset($entry['TimeStamp'], $entry['Avg']) || !is_numeric($entry['Avg'])) continue;
-                    if ($previousEntry !== null) {
-                        $delta = (float)$entry['Avg'] - (float)$previousEntry['Avg'];
-                        $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
-                        if ($delta >= 0 && (int)$entry['TimeStamp'] >= $historyStart + 3600) {
-                            $hourlyAverages[$hourOfDay]['sum'] += $delta;
-                            $hourlyAverages[$hourOfDay]['count']++;
-                        }
+                    if (!isset($entry['TimeStamp'], $entry['Min'], $entry['Max'])
+                        || !is_numeric($entry['Min']) || !is_numeric($entry['Max'])) {
+                        continue;
                     }
-                    $previousEntry = $entry;
+                    $minimum = (float)$entry['Min'];
+                    $maximum = (float)$entry['Max'];
+                    $hourConsumption = $maximum - $minimum;
+                    if ($hourConsumption < 0) continue;
+                    $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
+                    $hourlyAverages[$hourOfDay]['sum'] += $hourConsumption;
+                    $hourlyAverages[$hourOfDay]['count']++;
                 }
             }
         }
