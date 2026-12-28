@@ -227,6 +227,16 @@
       "default": 6000
     },
     {
+      "type": "NumberSpinner",
+      "name": "AnnualConsumptionRed",
+      "caption": "Jahresvergleich: Stromverbrauch – Rot ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 4500
+    },
+    {
       "type": "Label",
       "caption": "Einzelverbraucher – Balkendiagramme"
     },
