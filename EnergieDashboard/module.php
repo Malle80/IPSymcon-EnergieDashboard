@@ -21,6 +21,7 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyFloat('GaugeMonthlyConsumptionRed', 400.0);
         $this->RegisterPropertyFloat('GaugeMonthlySolarRed', 64.0);
         $this->RegisterPropertyFloat('AnnualComparisonMax', 6000.0);
+        $this->RegisterPropertyFloat('AnnualConsumptionRed', 4500.0);
         $this->RegisterPropertyFloat('SourceDailyMax', 2.0);
         $this->RegisterPropertyFloat('SourceDailyRed', 1.5);
         $this->RegisterPropertyFloat('SourceYearMax', 400.0);
@@ -456,17 +457,24 @@ class EnergieDashboard extends WebHookModule
             ['year'=>$yearNow-3,'consumption'=>(float)$data['totals']['year3'],'solar'=>(float)$data['solar']['year3']]
         ];
         $annualMax = max(0.001, $this->ReadPropertyFloat('AnnualComparisonMax'));
+        $annualConsumptionRed = max(0.001, $this->ReadPropertyFloat('AnnualConsumptionRed'));
         $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
         foreach ($annualItems as $i=>$annual) {
             $y = 36 + ($i * 70);
+            $consRatio = min(1.0, max(0.0, (float)$annual['consumption'] / $annualConsumptionRed));
+            $solarRatio = min(1.0, max(0.0, (float)$annual['solar'] / $annualMax));
+            $consHue = 120 * (1.0 - $consRatio);
+            $solarHue = 120 * $solarRatio;
+            $consColor = 'hsl(' . number_format($consHue, 0, '.', '') . ',80%,48%)';
+            $solarColor = 'hsl(' . number_format($solarHue, 0, '.', '') . ',70%,45%)';
             $consW = 365 * min(1.0, max(0.0, $annual['consumption'] / $annualMax));
             $solarW = 365 * min(1.0, max(0.0, $annual['solar'] / $annualMax));
             $annualChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.$annual['year'].'</text>';
             $annualChart .= '<rect x="92" y="'.($y-19).'" width="365" height="19" rx="7" fill="#26394a"/>';
-            $annualChart .= '<rect x="92" y="'.($y-19).'" width="'.max(1,round($consW,1)).'" height="19" rx="7" fill="#2499e8"/>';
+            $annualChart .= '<rect x="92" y="'.($y-19).'" width="'.max(1,round($consW,1)).'" height="19" rx="7" fill="'.$consColor.'"/>';
             $annualChart .= '<text x="475" y="'.($y-2).'" text-anchor="start" font-size="29" font-weight="700" fill="#ffffff">'.number_format($annual['consumption'],0,',','.').' kWh</text>';
             $annualChart .= '<rect x="92" y="'.($y+8).'" width="365" height="15" rx="6" fill="#26394a"/>';
-            $annualChart .= '<rect x="92" y="'.($y+8).'" width="'.max(1,round($solarW,1)).'" height="15" rx="6" fill="#43c98a"/>';
+            $annualChart .= '<rect x="92" y="'.($y+8).'" width="'.max(1,round($solarW,1)).'" height="15" rx="6" fill="'.$solarColor.'"/>';
             $annualChart .= '<text x="475" y="'.($y+24).'" text-anchor="start" font-size="25" font-weight="700" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
         }
         $annualChart .= '</svg>';
