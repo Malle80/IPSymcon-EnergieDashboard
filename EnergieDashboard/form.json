@@ -120,6 +120,15 @@
       ]
     },
     {
+      "type": "NumberSpinner",
+      "name": "RefreshSeconds",
+      "caption": "Diagramme aktualisieren alle (Sekunden)",
+      "minimum": 5,
+      "maximum": 3600,
+      "step": 5,
+      "default": 60
+    },
+    {
       "type": "Label",
       "caption": "Diagramme – Kreisdiagramme"
     },
