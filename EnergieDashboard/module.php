@@ -257,6 +257,7 @@ class EnergieDashboard extends WebHookModule
             }
         }
         $hourlyTotal = [];
+        $forecast = [];
         $currentHourIndex = (int)date('G', $now);
         $currentMinute = (int)date('i', $now);
         $currentSecond = (int)date('s', $now);
@@ -267,7 +268,6 @@ class EnergieDashboard extends WebHookModule
             $hourEnd = min($hourStart + 3599, $now);
             $currentHour = $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd);
             $solarHour = $solarIDForChart <= 0 ? 0.0 : $this->GetCounterAggregate($solarIDForChart, 0, $hourStart, $hourEnd);
-            // Durchschnitt derselben Stunde aus den verfügbaren Stundenwerten der letzten 365 Tage.
             $averageHour = $hourlyAverages[$hour]['count'] > 0
                 ? $hourlyAverages[$hour]['sum'] / $hourlyAverages[$hour]['count']
                 : 0.0;
@@ -277,6 +277,18 @@ class EnergieDashboard extends WebHookModule
                 'value'=>$currentHour,
                 'average'=>$averageHour,
                 'solar'=>$solarHour
+            ];
+        }
+        // Separate Prognosereihe: die historischen Stundenmittelwerte ab jetzt
+        // bis Mitternacht. Sie wird unabhängig von den Ist-Daten gerendert.
+        for ($hour = $currentHourIndex; $hour <= 24; $hour++) {
+            $profileHour = min(23, $hour);
+            $forecastValue = $hourlyAverages[$profileHour]['count'] > 0
+                ? $hourlyAverages[$profileHour]['sum'] / $hourlyAverages[$profileHour]['count']
+                : 0.0;
+            $forecast[] = [
+                'position'=>$hour === $currentHourIndex ? $currentDayPosition : $hour / 24,
+                'average'=>$forecastValue
             ];
         }
         // Letzten Punkt bis zur aktuellen Uhrzeit verlängern und dort die momentane Leistung zeigen.
@@ -347,6 +359,7 @@ class EnergieDashboard extends WebHookModule
             'waterYears'=>$waterYears,
             'dailyTotal'=>$dailyTotal,
             'hourlyTotal'=>$hourlyTotal,
+            'forecast'=>$forecast,
             'sources'=>$rows,
             'daily'=>array_map(static fn($k,$v)=>['date'=>$k,'value'=>round($v,3)],array_keys($daily),array_values($daily)),
             'monthly'=>array_map(static fn($k,$v)=>['month'=>$k,'value'=>round($v,3)],array_keys($monthly),array_values($monthly))
@@ -555,16 +568,11 @@ class EnergieDashboard extends WebHookModule
             }
         }
         $consumptionLine = implode(' ', $dayPoints['value']);
-        // Die 365-Tage-Prognose wird für jede verbleibende Stunde aus dem
-        // historischen Stundenverbrauch gebildet und bis 24:00 fortgesetzt.
-        $lastAverageHour = (int)date('G');
-        for ($forecastHour = $lastAverageHour + 1; $forecastHour <= 24; $forecastHour++) {
-            $profileHour = min(23, $forecastHour);
-            $forecastValue = $hourlyAverages[$profileHour]['count'] > 0
-                ? $hourlyAverages[$profileHour]['sum'] / $hourlyAverages[$profileHour]['count']
-                : 0.0;
-            $forecastX = $plotLeft + ($forecastHour / 24) * ($plotRight - $plotLeft);
-            $forecastY = $plotBottom - ($forecastValue / $dayMax) * ($plotBottom - $plotTop);
+        // Prognosepunkte wurden bereits in Collect() mit derselben lokalen
+        // Symcon-Uhrzeit wie die Ist-Werte berechnet. Hier nur noch zeichnen.
+        foreach (($data['forecast'] ?? []) as $forecastPoint) {
+            $forecastX = $plotLeft + ((float)$forecastPoint['position'] * ($plotRight - $plotLeft));
+            $forecastY = $plotBottom - ((float)$forecastPoint['average'] / $dayMax) * ($plotBottom - $plotTop);
             $dayPoints['average'][] = round($forecastX,1).','.round($forecastY,1);
         }
         $averageLine = implode(' ', $dayPoints['average']);
