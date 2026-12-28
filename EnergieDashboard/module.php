@@ -254,23 +254,48 @@ class EnergieDashboard extends WebHookModule
             }
         }
         $hourlyTotal = [];
-        for ($hour = 0; $hour < 24; $hour++) {
+        $currentHourIndex = (int)date('G', $now);
+        $currentMinute = (int)date('i', $now);
+        $currentSecond = (int)date('s', $now);
+        $currentDayPosition = ($currentHourIndex + ($currentMinute * 60 + $currentSecond) / 3600) / 24;
+        $solarIDForChart = $this->ReadPropertyInteger('SolarEnergyVariableID');
+        for ($hour = 0; $hour <= $currentHourIndex; $hour++) {
             $hourStart = $today + ($hour * 3600);
             $hourEnd = min($hourStart + 3599, $now);
-            $currentHour = $hourStart > $now || $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd);
-            $solarIDForChart = $this->ReadPropertyInteger('SolarEnergyVariableID');
-            $solarHour = $hourStart > $now || $solarIDForChart <= 0 ? 0.0 : $this->GetCounterAggregate($solarIDForChart, 0, $hourStart, $hourEnd);
+            $currentHour = $totalID <= 0 ? 0.0 : $this->GetCounterAggregate($totalID, 0, $hourStart, $hourEnd);
+            $solarHour = $solarIDForChart <= 0 ? 0.0 : $this->GetCounterAggregate($solarIDForChart, 0, $hourStart, $hourEnd);
             // Durchschnitt derselben Stunde aus den verfügbaren Stundenwerten der letzten 365 Tage.
             $averageHour = $hourlyAverages[$hour]['count'] > 0
                 ? $hourlyAverages[$hour]['sum'] / $hourlyAverages[$hour]['count']
                 : 0.0;
             $hourlyTotal[] = [
                 'hour'=>sprintf('%02d', $hour),
+                'position'=>$hour / 24,
                 'value'=>$currentHour,
                 'average'=>$averageHour,
                 'solar'=>$solarHour
             ];
         }
+        // Letzten Punkt bis zur aktuellen Uhrzeit verlängern und dort die momentane Leistung zeigen.
+        // Die Leistung in W wird durch 1000 geteilt, damit sie zur kWh-pro-Stunde-Skala passt.
+        $currentPowerID = $this->ReadPropertyInteger('CurrentPowerVariableID');
+        $currentPowerW = ($currentPowerID > 0 && IPS_VariableExists($currentPowerID))
+            ? (float)GetValue($currentPowerID)
+            : ($totalID > 0 ? $this->GetCurrentPowerW($totalID) : 0.0);
+        $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
+        $currentSolarPowerW = ($solarPowerID > 0 && IPS_VariableExists($solarPowerID))
+            ? (float)GetValue($solarPowerID)
+            : ($solarIDForChart > 0 ? $this->GetCurrentPowerW($solarIDForChart) : 0.0);
+        $currentAverage = $hourlyAverages[$currentHourIndex]['count'] > 0
+            ? $hourlyAverages[$currentHourIndex]['sum'] / $hourlyAverages[$currentHourIndex]['count']
+            : 0.0;
+        $hourlyTotal[] = [
+            'hour'=>date('H:i', $now),
+            'position'=>$currentDayPosition,
+            'value'=>max(0.0, $currentPowerW / 1000.0),
+            'average'=>$currentAverage,
+            'solar'=>max(0.0, $currentSolarPowerW / 1000.0)
+        ];
         $totals = [
             'today'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $today, $now) : 0.0,
             'yesterday'=>$totalID > 0 ? $this->GetCounterAggregate($totalID, 1, $yesterday, $today - 1) : 0.0,
@@ -518,8 +543,9 @@ class EnergieDashboard extends WebHookModule
         }
         $plotLeft = 38; $plotRight = 548; $plotTop = 18; $plotBottom = 174;
         $dayPoints = ['value'=>[], 'average'=>[], 'solar'=>[]];
-        foreach ($dayItems as $i=>$point) {
-            $x = $plotLeft + ($i * ($plotRight - $plotLeft) / 23);
+        foreach ($dayItems as $point) {
+            $position = isset($point['position']) ? (float)$point['position'] : 0.0;
+            $x = $plotLeft + ($position * ($plotRight - $plotLeft));
             foreach (['value','average','solar'] as $seriesKey) {
                 $y = $plotBottom - ((float)$point[$seriesKey] / $dayMax) * ($plotBottom - $plotTop);
                 $dayPoints[$seriesKey][] = round($x,1).','.round($y,1);
