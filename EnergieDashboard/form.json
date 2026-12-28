@@ -130,6 +130,50 @@
     },
     {
       "type": "Label",
+      "caption": "Aktuelle Leistung – Balkenanzeige"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "PowerConsumptionMax",
+      "caption": "Verbrauch: Balken-Maximalwert (W)",
+      "minimum": 1,
+      "maximum": 100000,
+      "step": 50,
+      "digits": 0,
+      "default": 2000
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "PowerConsumptionRed",
+      "caption": "Verbrauch: Rot ab (W)",
+      "minimum": 1,
+      "maximum": 100000,
+      "step": 50,
+      "digits": 0,
+      "default": 1500
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "PowerSolarMax",
+      "caption": "Solar: Balken-Maximalwert (W)",
+      "minimum": 1,
+      "maximum": 100000,
+      "step": 50,
+      "digits": 0,
+      "default": 600
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "PowerSolarRed",
+      "caption": "Solar: Rot bis (W) – darüber Richtung Grün",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 50,
+      "digits": 0,
+      "default": 100
+    },
+    {
+      "type": "Label",
       "caption": "Diagramme – Kreisdiagramme"
     },
     {
