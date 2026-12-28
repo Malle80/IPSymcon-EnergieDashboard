@@ -28,6 +28,10 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyFloat('SourceYearRed', 300.0);
         $this->RegisterPropertyFloat('WaterYearMax', 500.0);
         $this->RegisterPropertyFloat('WaterYearRed', 400.0);
+        $this->RegisterPropertyFloat('PowerConsumptionMax', 2000.0);
+        $this->RegisterPropertyFloat('PowerConsumptionRed', 1500.0);
+        $this->RegisterPropertyFloat('PowerSolarMax', 600.0);
+        $this->RegisterPropertyFloat('PowerSolarRed', 100.0);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
@@ -601,10 +605,20 @@ class EnergieDashboard extends WebHookModule
         $solarPowerID = $this->ReadPropertyInteger('SolarPowerVariableID');
         $housePower = $housePowerID > 0 && IPS_VariableExists($housePowerID) ? (float)GetValue($housePowerID) : 0.0;
         $solarPower = $solarPowerID > 0 && IPS_VariableExists($solarPowerID) ? (float)GetValue($solarPowerID) : 0.0;
-        $houseWidth = number_format(max(0.0, min(100.0, $housePower / 2000.0 * 100.0)), 1, '.', '');
-        $solarWidth = number_format(max(0.0, min(100.0, $solarPower / 600.0 * 100.0)), 1, '.', '');
-        $houseColor = $housePower >= 1500 ? '#ef4444' : ($housePower >= 1000 ? '#f97316' : ($housePower >= 500 ? '#facc15' : '#22c55e'));
-        $solarColor = $solarPower > 400 ? '#22c55e' : ($solarPower >= -200 ? '#facc15' : '#ef4444');
+        $houseMax = max(0.001, $this->ReadPropertyFloat('PowerConsumptionMax'));
+        $houseRed = max(0.001, $this->ReadPropertyFloat('PowerConsumptionRed'));
+        $solarMax = max(0.001, $this->ReadPropertyFloat('PowerSolarMax'));
+        $solarRed = max(0.0, min($solarMax, $this->ReadPropertyFloat('PowerSolarRed')));
+        $houseWidth = number_format(max(0.0, min(100.0, $housePower / $houseMax * 100.0)), 1, '.', '');
+        $solarWidth = number_format(max(0.0, min(100.0, $solarPower / $solarMax * 100.0)), 1, '.', '');
+        $houseRedStop = number_format(max(0.0, min(100.0, $houseRed / $houseMax * 100.0)), 1, '.', '');
+        $houseYellowStop = number_format((float)$houseRedStop * 0.55, 1, '.', '');
+        $houseOrangeStop = number_format((float)$houseRedStop * 0.80, 1, '.', '');
+        $solarRedStop = number_format(max(0.0, min(100.0, $solarRed / $solarMax * 100.0)), 1, '.', '');
+        $solarOrangeStop = number_format((float)$solarRedStop + (100.0-(float)$solarRedStop)*0.45, 1, '.', '');
+        $solarYellowStop = number_format((float)$solarRedStop + (100.0-(float)$solarRedStop)*0.75, 1, '.', '');
+        $houseGradient = 'linear-gradient(90deg,#22c55e 0%,#facc15 '.$houseYellowStop.'%,#f97316 '.$houseOrangeStop.'%,#ef4444 '.$houseRedStop.'%,#ef4444 100%)';
+        $solarGradient = 'linear-gradient(90deg,#ef4444 0%,#ef4444 '.$solarRedStop.'%,#f97316 '.$solarOrangeStop.'%,#facc15 '.$solarYellowStop.'%,#22c55e 100%)';
         $houseText = number_format($housePower, 0, ',', '.');
         $solarText = number_format($solarPower, 0, ',', '.');
         $hook = 'hook/edash-live-' . $this->InstanceID;
@@ -625,12 +639,12 @@ class EnergieDashboard extends WebHookModule
             . '.energy-divider{display:none}</style>'
             . '<div class="energy-mini">'
             . '<div><div class="energy-row"><svg class="energy-icon energy-house" viewBox="0 0 24 30" aria-hidden="true"><path fill="currentColor" d="M13.8 0 3 16h7l-1 14L21 12h-7.2L13.8 0z"/></svg><div><span id="house-value" class="energy-number">' . $houseText . '</span><span class="energy-unit energy-house">W</span></div></div>'
-            . '<div class="energy-bar"><div id="house-fill" class="energy-fill house" style="width:' . $houseWidth . '%;background:' . $houseColor . '"></div></div></div>'
+            . '<div class="energy-bar"><div id="house-fill" class="energy-fill house" style="width:' . $houseWidth . '%;background:' . $houseGradient . '"></div></div></div>'
             
             . '<div><div class="energy-row"><svg class="energy-icon energy-solar" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="currentColor"/><g stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 1v4M15 25v4M1 15h4M25 15h4M5.1 5.1 8 8M22 22l2.9 2.9M24.9 5.1 22 8M8 22l-2.9 2.9"/></g></svg><div><span id="solar-value" class="energy-number">' . $solarText . '</span><span class="energy-unit energy-solar">W</span></div></div>'
-            . '<div class="energy-bar"><div id="solar-fill" class="energy-fill solar" style="width:' . $solarWidth . '%;background:' . $solarColor . '"></div></div></div>'
+            . '<div class="energy-bar"><div id="solar-fill" class="energy-fill solar" style="width:' . $solarWidth . '%;background:' . $solarGradient . '"></div></div></div>'
             . '</div>'
-            . '<script>(function(){const hook=' . json_encode($hook) . ';const token=' . json_encode($token) . ';window.EDASH_energyUpdate=function(data){if(!data)return;const h=Number(data.housePower)||0;const s=Number(data.solarPower)||0;const hv=document.getElementById("house-value");const sv=document.getElementById("solar-value");const hf=document.getElementById("house-fill");const sf=document.getElementById("solar-fill");if(hv)hv.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(h);if(sv)sv.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(s);if(hf){hf.style.width=Math.max(0,Math.min(100,h/2000*100))+"%";hf.style.background=h>=1500?"#ef4444":(h>=1000?"#f97316":(h>=500?"#facc15":"#22c55e"));}if(sf){sf.style.width=Math.max(0,Math.min(100,s/600*100))+"%";sf.style.background=s>400?"#22c55e":(s>=-200?"#facc15":"#ef4444");}};function poll(){const script=document.createElement("script");script.async=true;script.src=hook+"?token="+encodeURIComponent(token)+"&t="+Date.now();script.onload=function(){script.remove();};script.onerror=function(){script.remove();};document.head.appendChild(script);}poll();setInterval(poll,5000);})();</script>';
+            . '<script>(function(){const hook=' . json_encode($hook) . ';const token=' . json_encode($token) . ';window.EDASH_energyUpdate=function(data){if(!data)return;const h=Number(data.housePower)||0;const s=Number(data.solarPower)||0;const hv=document.getElementById("house-value");const sv=document.getElementById("solar-value");const hf=document.getElementById("house-fill");const sf=document.getElementById("solar-fill");if(hv)hv.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(h);if(sv)sv.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(s);if(hf){hf.style.width=Math.max(0,Math.min(100,h/' . json_encode($houseMax) . '*100))+"%";hf.style.background=' . json_encode($houseGradient) . ';}if(sf){sf.style.width=Math.max(0,Math.min(100,s/' . json_encode($solarMax) . '*100))+"%";sf.style.background=' . json_encode($solarGradient) . ';}};function poll(){const script=document.createElement("script");script.async=true;script.src=hook+"?token="+encodeURIComponent(token)+"&t="+Date.now();script.onload=function(){script.remove();};script.onerror=function(){script.remove();};document.head.appendChild(script);}poll();setInterval(poll,5000);})();</script>';
 
         SetValue($this->GetIDForIdent('PowerHTML'), $html);
     }
