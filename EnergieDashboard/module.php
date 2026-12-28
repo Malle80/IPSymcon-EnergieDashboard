@@ -26,6 +26,8 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyFloat('SourceDailyRed', 1.5);
         $this->RegisterPropertyFloat('SourceYearMax', 400.0);
         $this->RegisterPropertyFloat('SourceYearRed', 300.0);
+        $this->RegisterPropertyFloat('WaterYearMax', 500.0);
+        $this->RegisterPropertyFloat('WaterYearRed', 400.0);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
@@ -568,15 +570,19 @@ class EnergieDashboard extends WebHookModule
             $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yearWidth, 2, '.', '') . '%;background:' . $yearColor . ' !important"></div></div></div></div></section>';
         }
         if (!empty($data['waterYears'])) {
-            $waterMax = 1.0;
-            foreach ($data['waterYears'] as $waterYear) $waterMax = max($waterMax, (float)$waterYear['value']);
+            $waterMax = max(0.001, $this->ReadPropertyFloat('WaterYearMax'));
+            $waterRed = max(0.001, $this->ReadPropertyFloat('WaterYearRed'));
             $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre">';
             foreach ($data['waterYears'] as $i=>$waterYear) {
                 $y = 42 + ($i * 65);
-                $barW = 365 * ((float)$waterYear['value'] / $waterMax);
+                $waterValue = max(0.0, (float)$waterYear['value']);
+                $barW = 365 * min(1.0, $waterValue / $waterMax);
+                $waterRatio = min(1.0, $waterValue / $waterRed);
+                $waterHue = 120 * (1.0 - $waterRatio);
+                $waterColor = 'hsl(' . number_format($waterHue, 0, '.', '') . ',80%,48%)';
                 $waterChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.(int)$waterYear['year'].'</text>';
                 $waterChart .= '<rect x="92" y="'.($y-15).'" width="365" height="22" rx="7" fill="#26394a"/>';
-                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="#25b8c8"/>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="'.$waterColor.'"/>';
                 $waterChart .= '<text x="475" y="'.($y+3).'" text-anchor="start" font-size="27" font-weight="700" fill="#9beaf0">'.number_format((float)$waterYear['value'],2,',','.').' m³</text>';
             }
             $waterChart .= '</svg>';
