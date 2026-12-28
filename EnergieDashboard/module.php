@@ -13,6 +13,21 @@ class EnergieDashboard extends WebHookModule
         parent::Create();
         $this->RegisterPropertyString('Sources', '[]');
         $this->RegisterPropertyString('SortBy', 'today');
+        $this->RegisterPropertyFloat('GaugeDailyConsumptionMax', 15.0);
+        $this->RegisterPropertyFloat('GaugeDailySolarMax', 4.0);
+        $this->RegisterPropertyFloat('GaugeDailyConsumptionRed', 12.0);
+        $this->RegisterPropertyFloat('GaugeDailySolarRed', 3.2);
+        $this->RegisterPropertyFloat('GaugeMonthlyConsumptionMax', 500.0);
+        $this->RegisterPropertyFloat('GaugeMonthlySolarMax', 80.0);
+        $this->RegisterPropertyFloat('GaugeMonthlyConsumptionRed', 400.0);
+        $this->RegisterPropertyFloat('GaugeMonthlySolarRed', 64.0);
+        $this->RegisterPropertyFloat('AnnualComparisonMax', 6000.0);
+        $this->RegisterPropertyFloat('SourceTodayMax', 2.0);
+        $this->RegisterPropertyFloat('SourceTodayRed', 1.5);
+        $this->RegisterPropertyFloat('SourceYesterdayMax', 2.0);
+        $this->RegisterPropertyFloat('SourceYesterdayRed', 1.5);
+        $this->RegisterPropertyFloat('SourceYearMax', 400.0);
+        $this->RegisterPropertyFloat('SourceYearRed', 300.0);
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('TotalVariableID', 0);
         $this->RegisterPropertyInteger('SevenDayConsumptionVariableID', 0);
@@ -418,13 +433,21 @@ class EnergieDashboard extends WebHookModule
             $key = $item[0];
             $isDay = in_array($key, ['today','yesterday'], true);
             $isMonth = in_array($key, ['month','previousMonth'], true);
-            $consumptionMax = $isDay ? 15.0 : ($isMonth ? 500.0 : 4500.0);
-            $solarMax = $isDay ? 4.0 : ($isMonth ? 80.0 : 800.0);
+            $consumptionMax = $isDay ? $this->ReadPropertyFloat('GaugeDailyConsumptionMax') : $this->ReadPropertyFloat('GaugeMonthlyConsumptionMax');
+            $solarMax = $isDay ? $this->ReadPropertyFloat('GaugeDailySolarMax') : $this->ReadPropertyFloat('GaugeMonthlySolarMax');
+            $consumptionRed = $isDay ? $this->ReadPropertyFloat('GaugeDailyConsumptionRed') : $this->ReadPropertyFloat('GaugeMonthlyConsumptionRed');
+            $solarRed = $isDay ? $this->ReadPropertyFloat('GaugeDailySolarRed') : $this->ReadPropertyFloat('GaugeMonthlySolarRed');
+            $consumptionRedStop = number_format(max(0.0, min(100.0, $consumptionRed / max(0.001, $consumptionMax) * 100.0)), 1, '.', '');
+            $solarRedStop = number_format(max(0.0, min(100.0, $solarRed / max(0.001, $solarMax) * 100.0)), 1, '.', '');
+            $consumptionYellowStop = number_format((float)$consumptionRedStop * 0.55, 1, '.', '');
+            $consumptionOrangeStop = number_format((float)$consumptionRedStop * 0.80, 1, '.', '');
+            $solarYellowStop = number_format((float)$solarRedStop * 0.55, 1, '.', '');
+            $solarOrangeStop = number_format((float)$solarRedStop * 0.80, 1, '.', '');
             $consumptionRatio = max(0.0, min(1.0, (float)$item[2] / max(0.001, $consumptionMax)));
             $solarRatio = max(0.0, min(1.0, (float)$item[3] / max(0.001, $solarMax)));
             $consumptionDash = number_format($consumptionRatio * 100.0, 2, '.', '');
             $solarDash = number_format($solarRatio * 100.0, 2, '.', '');
-            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cons'.$key.'" x1="5" y1="50" x2="95" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="solar'.$key.'" x1="95" y1="50" x2="5" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="38%" stop-color="#8acb45"/><stop offset="62%" stop-color="#f0d52c"/><stop offset="82%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs><path class="gauge-ring" d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100"/><path class="gauge-ring" d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100"/><path d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100" fill="none" stroke="url(#cons'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$consumptionDash.' 100"/><path d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100" fill="none" stroke="url(#solar'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$solarDash.' 100"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
+            $html .= '<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cons'.$key.'" x1="5" y1="50" x2="95" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$consumptionYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$consumptionOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$consumptionRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="solar'.$key.'" x1="95" y1="50" x2="5" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$solarYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$solarOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$solarRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs><path class="gauge-ring" d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100"/><path class="gauge-ring" d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100"/><path d="M 5 50 A 45 45 0 0 1 95 50" pathLength="100" fill="none" stroke="url(#cons'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$consumptionDash.' 100"/><path d="M 95 50 A 45 45 0 0 1 5 50" pathLength="100" fill="none" stroke="url(#solar'.$key.')" stroke-width="4" stroke-linecap="round" stroke-dasharray="'.$solarDash.' 100"/><line class="gauge-divider" x1="13" y1="50" x2="87" y2="50"/></svg><div class="gauge-content"><div class="gauge-top"><div class="v">'.number_format((float)$item[2], 1, ',', '.').'</div><div class="l">'.htmlspecialchars($item[1],ENT_QUOTES,'UTF-8').'</div></div><div class="gauge-bottom"><div class="solar-v">'.number_format((float)$item[3], 1, ',', '.').'</div><div class="solar-l"></div></div></div></div>';
         }
         $html .= '</div>';
         // Jahresvergleich: horizontale Balken, neuestes Jahr oben.
@@ -434,13 +457,12 @@ class EnergieDashboard extends WebHookModule
             ['year'=>$yearNow-2,'consumption'=>(float)$data['totals']['year2'],'solar'=>(float)$data['solar']['year2']],
             ['year'=>$yearNow-3,'consumption'=>(float)$data['totals']['year3'],'solar'=>(float)$data['solar']['year3']]
         ];
-        $annualMax = 1.0;
-        foreach ($annualItems as $annual) $annualMax = max($annualMax, $annual['consumption'], $annual['solar']);
+        $annualMax = max(0.001, $this->ReadPropertyFloat('AnnualComparisonMax'));
         $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
         foreach ($annualItems as $i=>$annual) {
             $y = 36 + ($i * 70);
-            $consW = 365 * ($annual['consumption'] / $annualMax);
-            $solarW = 365 * ($annual['solar'] / $annualMax);
+            $consW = 365 * min(1.0, max(0.0, $annual['consumption'] / $annualMax));
+            $solarW = 365 * min(1.0, max(0.0, $annual['solar'] / $annualMax));
             $annualChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.$annual['year'].'</text>';
             $annualChart .= '<rect x="92" y="'.($y-19).'" width="365" height="19" rx="7" fill="#26394a"/>';
             $annualChart .= '<rect x="92" y="'.($y-19).'" width="'.max(1,round($consW,1)).'" height="19" rx="7" fill="#2499e8"/>';
@@ -509,25 +531,26 @@ class EnergieDashboard extends WebHookModule
         $html .= '<div class="chart-card">'.$dayChart.'<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2196e8">━</span> Verbrauch</span><span><span style="color:#e6c84a">┄</span> Durchschnitt (365 Tage)</span><span><span style="color:#54c58b">━</span> Solarertrag</span></div></div>';
         // Feste Verbrauchsskala: 0 kWh = Grün, 1 kWh = Gelb, ab 2 kWh = Rot.
         // Die Balkenlänge entspricht ebenfalls dieser Skala (2 kWh = 100 %).
-        $barColor = static function ($value): string {
-            $hue = max(0, 120 - (min(2.0, max(0.0, (float)$value) / 2.0) * 120));
+        $barColor = static function ($value, $redAt): string {
+            $redAt = max(0.001, (float)$redAt);
+            $ratio = min(1.0, max(0.0, (float)$value / $redAt));
+            $hue = 120 - ($ratio * 120);
             return 'hsl(' . number_format($hue, 0, '.', '') . ',80%,52%)';
         };
         foreach ($sources as $index=>$source) {
-            $todayWidth = min(100, max(0, (float)$source['today'] / 2.0 * 100));
-            $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / 2.0 * 100));
-            $todayColor = $barColor($source['today']);
-            $yesterdayColor = $barColor($source['yesterday']);
+            $todayMax = max(0.001, $this->ReadPropertyFloat('SourceTodayMax'));
+            $yesterdayMax = max(0.001, $this->ReadPropertyFloat('SourceYesterdayMax'));
+            $yearMax = max(0.001, $this->ReadPropertyFloat('SourceYearMax'));
+            $todayRed = max(0.001, $this->ReadPropertyFloat('SourceTodayRed'));
+            $yesterdayRed = max(0.001, $this->ReadPropertyFloat('SourceYesterdayRed'));
+            $yearRed = max(0.001, $this->ReadPropertyFloat('SourceYearRed'));
+            $todayWidth = min(100, max(0, (float)$source['today'] / $todayMax * 100));
+            $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / $yesterdayMax * 100));
+            $todayColor = $barColor($source['today'], $todayRed);
+            $yesterdayColor = $barColor($source['yesterday'], $yesterdayRed);
             $yearValue = (float)$source['year'];
-            $yearWidth = min(100, max(0, $yearValue / 400.0 * 100));
-            if ($yearValue >= 300) {
-                $yearColor = '#ef4444';
-            } elseif ($yearValue >= 200) {
-                $yearColor = '#eacc25';
-            } else {
-                $yearHue = 120 - (min(200.0, max(0.0, $yearValue)) / 200.0 * 60.0);
-                $yearColor = 'hsl(' . number_format($yearHue, 0, '.', '') . ',80%,52%)';
-            }
+            $yearWidth = min(100, max(0, $yearValue / $yearMax * 100));
+            $yearColor = $barColor($yearValue, $yearRed);
             $name = mb_strtolower($source['name']);
             $deviceIcon = '⚡';
             if (strpos($name, 'tv') !== false || strpos($name, 'fernseher') !== false) $deviceIcon = '▣';
