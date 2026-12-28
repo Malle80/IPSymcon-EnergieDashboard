@@ -460,7 +460,10 @@ class EnergieDashboard extends WebHookModule
         ];
         $annualMax = max(0.001, $this->ReadPropertyFloat('AnnualComparisonMax'));
         $annualConsumptionRed = max(0.001, $this->ReadPropertyFloat('AnnualConsumptionRed'));
-        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben"><defs><linearGradient id="annualConsumptionGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="45%" stop-color="#f0d52c"/><stop offset="72%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="annualSolarGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e43b32"/><stop offset="35%" stop-color="#f28a24"/><stop offset="65%" stop-color="#f0d52c"/><stop offset="100%" stop-color="#35bd68"/></linearGradient></defs>';
+        $annualRedStop = number_format(max(0.0, min(100.0, $annualConsumptionRed / $annualMax * 100.0)), 1, '.', '');
+        $annualYellowStop = number_format((float)$annualRedStop * 0.55, 1, '.', '');
+        $annualOrangeStop = number_format((float)$annualRedStop * 0.80, 1, '.', '');
+        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben"><defs><linearGradient id="annualConsumptionGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$annualYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$annualOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$annualRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="annualSolarGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e43b32"/><stop offset="35%" stop-color="#f28a24"/><stop offset="65%" stop-color="#f0d52c"/><stop offset="100%" stop-color="#35bd68"/></linearGradient></defs>';
         foreach ($annualItems as $i=>$annual) {
             $y = 36 + ($i * 70);
             $consW = 365 * min(1.0, max(0.0, $annual['consumption'] / $annualMax));
@@ -566,7 +569,10 @@ class EnergieDashboard extends WebHookModule
         if (!empty($data['waterYears'])) {
             $waterMax = max(0.001, $this->ReadPropertyFloat('WaterYearMax'));
             $waterRed = max(0.001, $this->ReadPropertyFloat('WaterYearRed'));
-            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre"><defs><linearGradient id="waterAnnualGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="45%" stop-color="#f0d52c"/><stop offset="72%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs>';
+            $waterRedStop = number_format(max(0.0, min(100.0, $waterRed / $waterMax * 100.0)), 1, '.', '');
+            $waterYellowStop = number_format((float)$waterRedStop * 0.55, 1, '.', '');
+            $waterOrangeStop = number_format((float)$waterRedStop * 0.80, 1, '.', '');
+            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre"><defs><linearGradient id="waterAnnualGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$waterYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$waterOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$waterRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs>';
             foreach ($data['waterYears'] as $i=>$waterYear) {
                 $y = 42 + ($i * 65);
                 $waterValue = max(0.0, (float)$waterYear['value']);
