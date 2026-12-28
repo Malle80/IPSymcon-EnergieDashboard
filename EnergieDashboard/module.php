@@ -22,6 +22,7 @@ class EnergieDashboard extends WebHookModule
         $this->RegisterPropertyFloat('GaugeMonthlySolarRed', 64.0);
         $this->RegisterPropertyFloat('AnnualComparisonMax', 6000.0);
         $this->RegisterPropertyFloat('AnnualConsumptionRed', 4500.0);
+        $this->RegisterPropertyFloat('AnnualSolarGreen', 1000.0);
         $this->RegisterPropertyFloat('SourceDailyMax', 2.0);
         $this->RegisterPropertyFloat('SourceDailyRed', 1.5);
         $this->RegisterPropertyFloat('SourceYearMax', 400.0);
@@ -467,7 +468,11 @@ class EnergieDashboard extends WebHookModule
         $annualRedStop = number_format(max(0.0, min(100.0, $annualConsumptionRed / $annualMax * 100.0)), 1, '.', '');
         $annualYellowStop = number_format((float)$annualRedStop * 0.55, 1, '.', '');
         $annualOrangeStop = number_format((float)$annualRedStop * 0.80, 1, '.', '');
-        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben"><defs><linearGradient id="annualConsumptionGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$annualYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$annualOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$annualRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="annualSolarGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e43b32"/><stop offset="35%" stop-color="#f28a24"/><stop offset="65%" stop-color="#f0d52c"/><stop offset="100%" stop-color="#35bd68"/></linearGradient></defs>';
+        $annualSolarGreen = max(0.001, $this->ReadPropertyFloat('AnnualSolarGreen'));
+        $annualSolarGreenStop = number_format(max(0.0, min(100.0, $annualSolarGreen / $annualMax * 100.0)), 1, '.', '');
+        $annualSolarYellowStop = number_format((float)$annualSolarGreenStop * 0.70, 1, '.', '');
+        $annualSolarOrangeStop = number_format((float)$annualSolarGreenStop * 0.35, 1, '.', '');
+        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben"><defs><linearGradient id="annualConsumptionGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="'.$annualYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$annualOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$annualRedStop.'%" stop-color="#e43b32"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="annualSolarGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e43b32"/><stop offset="'.$annualSolarOrangeStop.'%" stop-color="#f28a24"/><stop offset="'.$annualSolarYellowStop.'%" stop-color="#f0d52c"/><stop offset="'.$annualSolarGreenStop.'%" stop-color="#35bd68"/><stop offset="100%" stop-color="#35bd68"/></linearGradient></defs>';
         foreach ($annualItems as $i=>$annual) {
             $y = 36 + ($i * 70);
             $consW = 365 * min(1.0, max(0.0, $annual['consumption'] / $annualMax));
