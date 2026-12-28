@@ -236,20 +236,29 @@ class EnergieDashboard extends WebHookModule
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
-        // Archivdaten für den 365-Tage-Stundenvergleich in EINEM Abruf laden.
-        // Die frühere Variante führte 8.760 einzelne Archivabfragen pro Aktualisierung aus.
+        // Prognoseprofil aus dem tatsächlichen Stundenverbrauch der letzten 365 Tage bilden.
+        // Avg enthält bei Zähler-Variablen den mittleren Zählerstand, deshalb werden
+        // aufeinanderfolgende Stundenstände differenziert statt die Zählerstände zu mitteln.
         $hourlyAverages = array_fill(0, 24, ['sum'=>0.0, 'count'=>0]);
         if ($totalID > 0) {
             $archiveID = $this->ReadPropertyInteger('ArchiveID');
-            $historyStart = strtotime('-365 days', $today);
+            $historyStart = strtotime('-365 days', $today) - 3600;
             if ($archiveID > 0 && IPS_InstanceExists($archiveID)
                 && AC_GetAggregationType($archiveID, $totalID) === 1) {
                 $historyEntries = AC_GetAggregatedValues($archiveID, $totalID, 0, $historyStart, $today - 1, 0);
+                usort($historyEntries, static fn($a, $b) => ((int)($a['TimeStamp'] ?? 0)) <=> ((int)($b['TimeStamp'] ?? 0)));
+                $previousEntry = null;
                 foreach ($historyEntries as $entry) {
                     if (!isset($entry['TimeStamp'], $entry['Avg']) || !is_numeric($entry['Avg'])) continue;
-                    $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
-                    $hourlyAverages[$hourOfDay]['sum'] += (float)$entry['Avg'];
-                    $hourlyAverages[$hourOfDay]['count']++;
+                    if ($previousEntry !== null) {
+                        $delta = (float)$entry['Avg'] - (float)$previousEntry['Avg'];
+                        $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
+                        if ($delta >= 0 && (int)$entry['TimeStamp'] >= $historyStart + 3600) {
+                            $hourlyAverages[$hourOfDay]['sum'] += $delta;
+                            $hourlyAverages[$hourOfDay]['count']++;
+                        }
+                    }
+                    $previousEntry = $entry;
                 }
             }
         }
@@ -552,12 +561,17 @@ class EnergieDashboard extends WebHookModule
             }
         }
         $consumptionLine = implode(' ', $dayPoints['value']);
-        // Der 365-Tage-Durchschnitt wird als Stundenprofil bis 24:00 fortgeführt.
-        // Ab der aktuellen Uhrzeit bleibt der letzte berechnete Stunden-Durchschnitt konstant.
-        if (count($dayItems) > 0) {
-            $lastAverage = (float)$dayItems[count($dayItems) - 1]['average'];
-            $lastAverageY = $plotBottom - ($lastAverage / $dayMax) * ($plotBottom - $plotTop);
-            $dayPoints['average'][] = round($plotRight,1).','.round($lastAverageY,1);
+        // Die 365-Tage-Prognose wird für jede verbleibende Stunde aus dem
+        // historischen Stundenverbrauch gebildet und bis 24:00 fortgesetzt.
+        $lastAverageHour = (int)date('G');
+        for ($forecastHour = $lastAverageHour + 1; $forecastHour <= 24; $forecastHour++) {
+            $profileHour = min(23, $forecastHour);
+            $forecastValue = $hourlyAverages[$profileHour]['count'] > 0
+                ? $hourlyAverages[$profileHour]['sum'] / $hourlyAverages[$profileHour]['count']
+                : 0.0;
+            $forecastX = $plotLeft + ($forecastHour / 24) * ($plotRight - $plotLeft);
+            $forecastY = $plotBottom - ($forecastValue / $dayMax) * ($plotBottom - $plotTop);
+            $dayPoints['average'][] = round($forecastX,1).','.round($forecastY,1);
         }
         $averageLine = implode(' ', $dayPoints['average']);
         $solarLine = implode(' ', $dayPoints['solar']);
@@ -572,7 +586,7 @@ class EnergieDashboard extends WebHookModule
         $dayChart .= '<polyline points="'.$averageLine.'" fill="none" stroke="#e6c84a" stroke-width="2.5" stroke-dasharray="6 4" stroke-linejoin="round"/>';
         $dayChart .= '<polyline points="'.$solarLine.'" fill="none" stroke="#54c58b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
         $dayChart .= '</svg>';
-        $html .= '<div class="chart-title" style="margin-top:12px">Tagesverlauf – heute</div>';
+        $html .= '<div class="chart-title" style="margin-top:12px">Tagesverlauf</div>';
         $html .= '<div class="chart-card">'.$dayChart.'<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2196e8">━</span> Verbrauch</span><span><span style="color:#e6c84a">┄</span> Durchschnitt (365 Tage)</span><span><span style="color:#54c58b">━</span> Solarertrag</span></div></div>';
         // Alle Einzelverbraucher-Balken verwenden denselben durchgehenden Verlauf
         // wie die Leistungsanzeige. Die Hintergrundgrafik wird auf die volle Skala
