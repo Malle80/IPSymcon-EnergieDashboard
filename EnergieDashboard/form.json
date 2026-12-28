@@ -279,6 +279,30 @@
       "step": 0.1,
       "digits": 1,
       "default": 300
+    },
+    {
+      "type": "Label",
+      "caption": "Wasserverbrauch – Jahresdiagramm"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "WaterYearMax",
+      "caption": "Wasserverbrauch: Balken-Maximalwert (m³)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 500
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "WaterYearRed",
+      "caption": "Wasserverbrauch: Rot ab (m³)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 400
     }
   ],
   "actions": []
