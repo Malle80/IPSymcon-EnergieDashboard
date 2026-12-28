@@ -543,26 +543,30 @@ class EnergieDashboard extends WebHookModule
         $dayChart .= '</svg>';
         $html .= '<div class="chart-title" style="margin-top:12px">Tagesverlauf – heute</div>';
         $html .= '<div class="chart-card">'.$dayChart.'<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;color:#e5edf5;padding:4px 2px 1px"><span><span style="color:#2196e8">━</span> Verbrauch</span><span><span style="color:#e6c84a">┄</span> Durchschnitt (365 Tage)</span><span><span style="color:#54c58b">━</span> Solarertrag</span></div></div>';
-        // Feste Verbrauchsskala: 0 kWh = Grün, 1 kWh = Gelb, ab 2 kWh = Rot.
-        // Die Balkenlänge entspricht ebenfalls dieser Skala (2 kWh = 100 %).
-        $barColor = static function ($value, $redAt): string {
-            $redAt = max(0.001, (float)$redAt);
-            $ratio = min(1.0, max(0.0, (float)$value / $redAt));
-            $hue = 120 - ($ratio * 120);
-            return 'hsl(' . number_format($hue, 0, '.', '') . ',80%,52%)';
+        // Alle Einzelverbraucher-Balken verwenden denselben durchgehenden Verlauf
+        // wie die Leistungsanzeige. Die Hintergrundgrafik wird auf die volle Skala
+        // bezogen, damit kurze Füllbalken nicht fälschlich komplett rot erscheinen.
+        $barStyle = static function ($value, $maxValue, $redAt): string {
+            $maxValue = max(0.001, (float)$maxValue);
+            $redAt = max(0.001, min($maxValue, (float)$redAt));
+            $value = max(0.0, (float)$value);
+            $redStop = max(0.0, min(100.0, $redAt / $maxValue * 100.0));
+            $yellowStop = $redStop * 0.55;
+            $orangeStop = $redStop * 0.80;
+            $gradient = 'linear-gradient(90deg,#22c55e 0%,#facc15 ' . number_format($yellowStop, 2, '.', '') . '%,#f97316 ' . number_format($orangeStop, 2, '.', '') . '%,#ef4444 ' . number_format($redStop, 2, '.', '') . '%,#ef4444 100%)';
+            $width = min(100.0, $value / $maxValue * 100.0);
+            $backgroundSize = $value > 0.0 ? max(100.0, $maxValue / min($maxValue, $value) * 100.0) : 100.0;
+            return 'width:' . number_format($width, 2, '.', '') . '%;background:' . $gradient . ';background-size:' . number_format($backgroundSize, 2, '.', '') . '% 100%;background-position:left center';
         };
         foreach ($sources as $index=>$source) {
             $dailyMax = max(0.001, $this->ReadPropertyFloat('SourceDailyMax'));
             $yearMax = max(0.001, $this->ReadPropertyFloat('SourceYearMax'));
             $dailyRed = max(0.001, $this->ReadPropertyFloat('SourceDailyRed'));
             $yearRed = max(0.001, $this->ReadPropertyFloat('SourceYearRed'));
-            $todayWidth = min(100, max(0, (float)$source['today'] / $dailyMax * 100));
-            $yesterdayWidth = min(100, max(0, (float)$source['yesterday'] / $dailyMax * 100));
-            $todayColor = $barColor($source['today'], $dailyRed);
-            $yesterdayColor = $barColor($source['yesterday'], $dailyRed);
+            $todayStyle = $barStyle($source['today'], $dailyMax, $dailyRed);
+            $yesterdayStyle = $barStyle($source['yesterday'], $dailyMax, $dailyRed);
             $yearValue = (float)$source['year'];
-            $yearWidth = min(100, max(0, $yearValue / $yearMax * 100));
-            $yearColor = $barColor($yearValue, $yearRed);
+            $yearStyle = $barStyle($yearValue, $yearMax, $yearRed);
             $name = mb_strtolower($source['name']);
             $deviceIcon = '⚡';
             if (strpos($name, 'tv') !== false || strpos($name, 'fernseher') !== false) $deviceIcon = '▣';
@@ -572,8 +576,8 @@ class EnergieDashboard extends WebHookModule
             elseif (strpos($name, 'auto') !== false) $deviceIcon = '▰';
             elseif (strpos($name, 'druck') !== false) $deviceIcon = '▧';
             $html .= '<section class="device-card' . ($index === 0 && (float)$source['today'] > 0 ? ' top' : '') . '"><div class="device-head"><div class="rank">' . ($index + 1) . '</div><span class="device-icon">' . $deviceIcon . '</span><div class="device-name">' . htmlspecialchars($source['name'], ENT_QUOTES, 'UTF-8') . '</div><div class="device-current"><span class="today-value">' . $fmt($source['today']) . '</span><span class="power-value" data-power-id="' . (int)($source['powerVariableID'] ?? 0) . '">' . number_format((float)$source['currentPowerW'], 0, ',', '.') . ' W</span></div></div>';
-            $html .= '<div class="bar"><div class="bar-fill" style="width:' . number_format($todayWidth, 2, '.', '') . '%;background:' . $todayColor . ' !important"></div></div>';
-            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yesterdayWidth, 2, '.', '') . '%;background:' . $yesterdayColor . ' !important"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="width:' . number_format($yearWidth, 2, '.', '') . '%;background:' . $yearColor . ' !important"></div></div></div></div></section>';
+            $html .= '<div class="bar"><div class="bar-fill" style="' . $todayStyle . '"></div></div>';
+            $html .= '<div class="stats"><div class="stat yesterday"><div class="stat-head"><span class="stat-label">Gestern</span><span class="stat-value">' . $fmt($source['yesterday']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="' . $yesterdayStyle . '"></div></div></div><div class="stat year"><div class="stat-head"><span class="stat-label">Jahr</span><span class="stat-value">' . $fmtYear($source['year']) . '</span></div><div class="stat-bar"><div class="stat-bar-fill" style="' . $yearStyle . '"></div></div></div></div></section>';
         }
         if (!empty($data['waterYears'])) {
             $waterMax = max(0.001, $this->ReadPropertyFloat('WaterYearMax'));
