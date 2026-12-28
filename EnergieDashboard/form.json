@@ -281,6 +281,16 @@
       "default": 4500
     },
     {
+      "type": "NumberSpinner",
+      "name": "AnnualSolarGreen",
+      "caption": "Jahresvergleich: Solarertrag – Grün ab (kWh)",
+      "minimum": 0,
+      "maximum": 100000,
+      "step": 0.1,
+      "digits": 1,
+      "default": 1000
+    },
+    {
       "type": "Label",
       "caption": "Einzelverbraucher – Balkendiagramme"
     },
