@@ -29,7 +29,14 @@ Das Modul protokolliert Zählerstände bei Änderungen und zusätzlich regelmä�
 
 Die Datei `web/index.html` kann über den Webserver von IP-Symcon ausgeliefert und in IPSView als WebView eingebunden werden. Der Datenendpunkt ist `web/api.php? instanceID=<ID>` (ohne Leerzeichen nach dem Fragezeichen: `web/api.php?instanceID=<ID>`).
 
-Die Seite aktualisiert die Daten automatisch alle 60 Sekunden. Chart.js wird über ein CDN geladen; für vollständig offline betriebene Installationen kann die Bibliothek lokal abgelegt und der Script-Pfad in `index.html` angepasst werden.
+Das IPSView-HTMLBox-Dashboard aktualisiert seine Diagramme über den in der Instanz einstellbaren Timer (Standard: 60 Sekunden, zulässig: 5 bis 3.600 Sekunden). Die Live-Leistungswerte werden unabhängig davon über den WebHook alle 5 Sekunden nachgeladen. Chart.js wird über ein CDN geladen; für vollständig offline betriebene Installationen kann die Bibliothek lokal abgelegt und der Script-Pfad in `index.html` angepasst werden.
+
+## Einstellbare Diagrammskalen
+
+- Kreisdiagramme: getrennte Maximal- und Rot-Grenzen für Verbrauch und Solar (Tag und Monat).
+- Jahresvergleich Strom: gemeinsamer Balken-Maximalwert und eigene Rot-Grenze für den Verbrauch; Solar verläuft farblich umgekehrt von Rot nach Grün.
+- Einzelverbraucher: gemeinsame Skala für Heute/Gestern sowie separate Jahresskala, jeweils mit Rot-Grenze.
+- Wasser-Jahresdiagramm: eigener Maximalwert und eigene Rot-Grenze.
 
 ## Hinweise
 
