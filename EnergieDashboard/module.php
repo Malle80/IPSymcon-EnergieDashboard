@@ -460,23 +460,17 @@ class EnergieDashboard extends WebHookModule
         ];
         $annualMax = max(0.001, $this->ReadPropertyFloat('AnnualComparisonMax'));
         $annualConsumptionRed = max(0.001, $this->ReadPropertyFloat('AnnualConsumptionRed'));
-        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben">';
+        $annualChart = '<svg class="chart" viewBox="0 0 700 320" role="img" aria-label="Jahresvergleich der letzten vier Jahre, neuestes Jahr oben"><defs><linearGradient id="annualConsumptionGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="45%" stop-color="#f0d52c"/><stop offset="72%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient><linearGradient id="annualSolarGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#e43b32"/><stop offset="35%" stop-color="#f28a24"/><stop offset="65%" stop-color="#f0d52c"/><stop offset="100%" stop-color="#35bd68"/></linearGradient></defs>';
         foreach ($annualItems as $i=>$annual) {
             $y = 36 + ($i * 70);
-            $consRatio = min(1.0, max(0.0, (float)$annual['consumption'] / $annualConsumptionRed));
-            $solarRatio = min(1.0, max(0.0, (float)$annual['solar'] / $annualMax));
-            $consHue = 120 * (1.0 - $consRatio);
-            $solarHue = 120 * $solarRatio;
-            $consColor = 'hsl(' . number_format($consHue, 0, '.', '') . ',80%,48%)';
-            $solarColor = 'hsl(' . number_format($solarHue, 0, '.', '') . ',70%,45%)';
             $consW = 365 * min(1.0, max(0.0, $annual['consumption'] / $annualMax));
             $solarW = 365 * min(1.0, max(0.0, $annual['solar'] / $annualMax));
             $annualChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.$annual['year'].'</text>';
             $annualChart .= '<rect x="92" y="'.($y-19).'" width="365" height="19" rx="7" fill="#26394a"/>';
-            $annualChart .= '<rect x="92" y="'.($y-19).'" width="'.max(1,round($consW,1)).'" height="19" rx="7" fill="'.$consColor.'"/>';
+            $annualChart .= '<rect x="92" y="'.($y-19).'" width="'.max(1,round($consW,1)).'" height="19" rx="7" fill="url(#annualConsumptionGradient)"/>';
             $annualChart .= '<text x="475" y="'.($y-2).'" text-anchor="start" font-size="29" font-weight="700" fill="#ffffff">'.number_format($annual['consumption'],0,',','.').' kWh</text>';
             $annualChart .= '<rect x="92" y="'.($y+8).'" width="365" height="15" rx="6" fill="#26394a"/>';
-            $annualChart .= '<rect x="92" y="'.($y+8).'" width="'.max(1,round($solarW,1)).'" height="15" rx="6" fill="'.$solarColor.'"/>';
+            $annualChart .= '<rect x="92" y="'.($y+8).'" width="'.max(1,round($solarW,1)).'" height="15" rx="6" fill="url(#annualSolarGradient)"/>';
             $annualChart .= '<text x="475" y="'.($y+24).'" text-anchor="start" font-size="25" font-weight="700" fill="#8be8b7">'.number_format($annual['solar'],0,',','.').' kWh</text>';
         }
         $annualChart .= '</svg>';
@@ -572,17 +566,14 @@ class EnergieDashboard extends WebHookModule
         if (!empty($data['waterYears'])) {
             $waterMax = max(0.001, $this->ReadPropertyFloat('WaterYearMax'));
             $waterRed = max(0.001, $this->ReadPropertyFloat('WaterYearRed'));
-            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre">';
+            $waterChart = '<svg class="chart" viewBox="0 0 700 350" role="img" aria-label="Wasserverbrauch der letzten fünf Jahre"><defs><linearGradient id="waterAnnualGradient" x1="92" y1="0" x2="457" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35bd68"/><stop offset="45%" stop-color="#f0d52c"/><stop offset="72%" stop-color="#f28a24"/><stop offset="100%" stop-color="#e43b32"/></linearGradient></defs>';
             foreach ($data['waterYears'] as $i=>$waterYear) {
                 $y = 42 + ($i * 65);
                 $waterValue = max(0.0, (float)$waterYear['value']);
                 $barW = 365 * min(1.0, $waterValue / $waterMax);
-                $waterRatio = min(1.0, $waterValue / $waterRed);
-                $waterHue = 120 * (1.0 - $waterRatio);
-                $waterColor = 'hsl(' . number_format($waterHue, 0, '.', '') . ',80%,48%)';
                 $waterChart .= '<text x="8" y="'.($y+8).'" font-size="25" font-weight="700" fill="#e5edf5">'.(int)$waterYear['year'].'</text>';
                 $waterChart .= '<rect x="92" y="'.($y-15).'" width="365" height="22" rx="7" fill="#26394a"/>';
-                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="'.$waterColor.'"/>';
+                $waterChart .= '<rect x="92" y="'.($y-15).'" width="'.max(1,round($barW,1)).'" height="22" rx="7" fill="url(#waterAnnualGradient)"/>';
                 $waterChart .= '<text x="475" y="'.($y+3).'" text-anchor="start" font-size="27" font-weight="700" fill="#9beaf0">'.number_format((float)$waterYear['value'],2,',','.').' m³</text>';
             }
             $waterChart .= '</svg>';
