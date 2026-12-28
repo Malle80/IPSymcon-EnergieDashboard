@@ -236,25 +236,31 @@ class EnergieDashboard extends WebHookModule
                 'solar'=>$solarEnergyID > 0 ? $this->GetCounterAggregate($solarEnergyID, 1, $dayStart, $dayEnd) : 0.0
             ];
         }
-        // Bei Zähleraggregation enthält Avg bereits die Summe der positiven Deltas
-        // (= Verbrauch in kWh) innerhalb der jeweiligen Stunde. Deshalb Avg direkt nutzen.
-        // Min/Max wären hier falsch: Das sind kleinster/größter Einzel-Delta, nicht der
-        // gesamte Stundenverbrauch.
+        // Tagesprofil aus den echten Zählerständen der letzten 365 Tage berechnen:
+        // erst Verbrauch je Kalendertag und Stunde aufsummieren, danach den Mittelwert
+        // derselben Stunde über alle Tage bilden. So hängt der Mittelwert nicht von
+        // der Anzahl der Archiv-Messpunkte pro Stunde ab.
         $hourlyAverages = array_fill(0, 24, ['sum'=>0.0, 'count'=>0]);
         if ($totalID > 0) {
-            $archiveID = $this->ReadPropertyInteger('ArchiveID');
+            $history = $this->GetArchiveHistory($totalID);
             $historyStart = strtotime('-365 days', $today);
-            if ($archiveID > 0 && IPS_InstanceExists($archiveID)
-                && AC_GetAggregationType($archiveID, $totalID) === 1) {
-                $historyEntries = AC_GetAggregatedValues($archiveID, $totalID, 0, $historyStart, $today - 1, 0);
-                foreach ($historyEntries as $entry) {
-                    if (!isset($entry['TimeStamp'], $entry['Avg']) || !is_numeric($entry['Avg'])) {
-                        continue;
-                    }
-                    $hourConsumption = max(0.0, (float)$entry['Avg']);
-                    $hourOfDay = (int)date('G', (int)$entry['TimeStamp']);
-                    $hourlyAverages[$hourOfDay]['sum'] += $hourConsumption;
-                    $hourlyAverages[$hourOfDay]['count']++;
+            $dailyHourly = [];
+            for ($i = 1, $count = count($history); $i < $count; $i++) {
+                $previous = $history[$i - 1];
+                $current = $history[$i];
+                $timestamp = (int)$current['t'];
+                if ($timestamp < $historyStart || $timestamp >= $today) continue;
+                $delta = (float)$current['v'] - (float)$previous['v'];
+                if ($delta <= 0) continue;
+                $dateKey = date('Y-m-d', $timestamp);
+                $hourKey = (int)date('G', $timestamp);
+                if (!isset($dailyHourly[$dateKey])) $dailyHourly[$dateKey] = array_fill(0, 24, 0.0);
+                $dailyHourly[$dateKey][$hourKey] += $delta;
+            }
+            foreach ($dailyHourly as $hours) {
+                foreach ($hours as $hour => $consumption) {
+                    $hourlyAverages[$hour]['sum'] += $consumption;
+                    $hourlyAverages[$hour]['count']++;
                 }
             }
         }
