@@ -410,7 +410,11 @@ class EnergieDashboard extends WebHookModule
         $sources = $data['sources'];
         $sortBy = $this->ReadPropertyString('SortBy');
         if (!in_array($sortBy, ['today', 'yesterday', 'year'], true)) $sortBy = 'today';
-        usort($sources, static fn($a, $b) => (float)$b[$sortBy] <=> (float)$a[$sortBy]);
+        usort($sources, static function ($a, $b) use ($sortBy): int {
+            $order = (float)$b[$sortBy] <=> (float)$a[$sortBy];
+            if ($order !== 0 || $sortBy === 'year') return $order;
+            return (float)$b['year'] <=> (float)$a['year'];
+        });
         $maxToday = max(0.001, ...array_column($sources, 'today'));
         $maxYesterday = max(0.001, ...array_column($sources, 'yesterday'));
         $fmt = static fn($v): string => number_format((float)$v, 2, ',', '.') . ' kWh';
